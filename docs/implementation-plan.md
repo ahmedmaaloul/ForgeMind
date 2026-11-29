@@ -39,4 +39,6 @@ At that revision, the backend suite passed 28 tests in simulation and skipped th
 
 On 2026-11-29, a single direct Responses request to `gpt-6-luna` returned the requested word `OK`. The API reported 13 input tokens and 17 output tokens. At the locally configured rates, the estimated cost was USD 0.0000098. The request used a synthetic prompt with retries disabled. ForgeMind continued serving the local simulation.
 
-The next integration check is an end-to-end investigation through ForgeMind’s live adapter. The opt-in test runs a full parallel investigation and can issue multiple billable requests. Multi-user deployment remains unverified.
+A live parallel SC-001 investigation reached document search and stopped with an SDK `UserError` before producing a report. The run recorded five model calls, 968 input tokens and 438 output tokens. The estimated cost for recorded usage was USD 0.0003158. Concurrent requests were cancelled, so this figure may omit provider usage. The run used a separate SQLite database.
+
+An offline regression reproduced a document search failure with a 161-character query. The event journal did not retain the original query. The tool now exposes the 160-character limit and lets the agent correct invalid search arguments within its existing turn and budget limits. The offline suite passed 29 tests and skipped the paid test. The next verification is a separately authorized end-to-end live run that produces a report. Multi-user deployment remains unverified.

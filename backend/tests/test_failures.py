@@ -13,6 +13,30 @@ from forgemind.engines.openai.offline import SPECIALISTS, OfflineModel
 from forgemind.tools.catalog import Catalog
 
 
+async def test_document_search_can_recover_from_long_query(service, make_run, monkeypatch):
+    original = OfflineModel.get_response
+    queries = iter(["x" * 161, "bearing vibration"])
+
+    async def search(self, *args, **kwargs):
+        if self.phase == "knowledge" and (query := next(queries, None)):
+            call = function_call(
+                "search_technical_documents", {"query": query}, call_id=uuid4().hex
+            )
+            calls = [call]
+            if len(query) <= 160:
+                calls.append(function_call("get_known_failure_modes", {}, call_id=uuid4().hex))
+            return ModelResponse(output=calls, usage=Usage(), response_id=None)
+        return await original(self, *args, **kwargs)
+
+    monkeypatch.setattr(OfflineModel, "get_response", search)
+    state = make_run()
+    await service.investigate(state)
+    searches = [ev for ev in state.evidence.values() if ev.tool == "search_technical_documents"]
+    assert len(searches) == 1
+    assert any(searches[0].id in claim.evidence_ids for claim in state.findings["knowledge"])
+    assert state.status == "waiting_for_approval"
+
+
 async def test_parallel_isolation(service, make_run, monkeypatch):
     original = OfflineModel.get_response
     active, peak = 0, 0

@@ -7,6 +7,8 @@ from statistics import correlation, mean, pstdev
 from forgemind.application.config import ROOT
 from forgemind.domain.models import Evidence
 
+MAX_QUERY_LENGTH = 160
+
 TOOLS = {
     "sensor": (
         "get_sensor_history",
@@ -77,7 +79,7 @@ class CaseTools:
         return result
 
     def read(self, role: str, name: str, query: str = "") -> Evidence:
-        if name not in TOOLS.get(role, ()) or len(query) > 160:
+        if name not in TOOLS.get(role, ()) or len(query) > MAX_QUERY_LENGTH:
             raise ValueError("Invalid tool or query")
         m = self.case["maintenance"]
         abnormal = [k for k, v in self.stats.items() if v["excursions"]]

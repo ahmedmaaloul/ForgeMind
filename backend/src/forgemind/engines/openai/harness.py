@@ -2,9 +2,12 @@ import asyncio
 import json
 from collections import defaultdict, deque
 from time import monotonic
+from typing import Annotated
 
 from agents import Agent, ModelSettings, RunConfig, RunHooks, Runner, function_tool
+from agents.exceptions import ModelBehaviorError
 from agents.retry import ModelRetrySettings
+from pydantic import Field
 
 from forgemind.agents import critic, supervisor
 from forgemind.domain.models import CriticVerdict, Diagnosis, InvestigationPlan, validate_references
@@ -12,7 +15,7 @@ from forgemind.engines.openai.evidence_schema import EvidenceOutputSchema
 from forgemind.engines.openai.meter import Budget, LimitReached, MeteredResponses
 from forgemind.engines.openai.offline import SPECIALISTS, OfflineModel
 from forgemind.prompts import BOUNDARY
-from forgemind.tools.catalog import TOOLS
+from forgemind.tools.catalog import MAX_QUERY_LENGTH, TOOLS
 
 
 class Hooks(RunHooks):
@@ -82,14 +85,20 @@ class Harness:
         async def read():
             return collect("")
 
-        async def search(query: str):
+        async def search(query: Annotated[str, Field(max_length=MAX_QUERY_LENGTH)]):
             return collect(query)
 
+        def search_error(context, error):
+            if isinstance(error, ModelBehaviorError):
+                return f"Provide a query string of at most {MAX_QUERY_LENGTH} characters."
+            raise error
+
+        is_search = name == "search_technical_documents"
         return function_tool(
-            search if name == "search_technical_documents" else read,
+            search if is_search else read,
             name_override=name,
             description_override=f"{name.replace('_', ' ')} for the current simulated asset and window.",
-            failure_error_function=None,
+            failure_error_function=search_error if is_search else None,
         )
 
     def agent(self, phase):
