@@ -18,3 +18,5 @@ One API process owns investigation tasks. SQLite stores snapshots, an ordered ev
 ## SDK review
 
 Reviewed the official introduction and guides for [agents](https://openai.github.io/openai-agents-python/agents/), [orchestration](https://openai.github.io/openai-agents-python/multi_agent/), [tools](https://openai.github.io/openai-agents-python/tools/), [guardrails](https://openai.github.io/openai-agents-python/guardrails/), [tracing](https://openai.github.io/openai-agents-python/tracing/) and [approval](https://openai.github.io/openai-agents-python/human_in_the_loop/). Inspected the installed signatures for Agent.as_tool, Runner.run, function_tool, RunConfig and RunState serialization, decisions and restoration.
+
+Phases 1–2 checked. The empty repository resolved to the owner's Git identity. The locked SDK exposes native approval restoration. The seeded generator produced 25 windows across five assets. The initial deterministic tool and scope test passed.

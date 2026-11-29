@@ -1,0 +1,250 @@
+{
+  "SC-001": {
+    "causes": [
+      "bearing_degradation"
+    ],
+    "contradiction": false,
+    "abstain": false,
+    "expected_channels": [
+      "vibration"
+    ]
+  },
+  "SC-002": {
+    "causes": [
+      "cooling_degradation"
+    ],
+    "contradiction": false,
+    "abstain": false,
+    "expected_channels": [
+      "temperature"
+    ]
+  },
+  "SC-003": {
+    "causes": [
+      "misalignment"
+    ],
+    "contradiction": false,
+    "abstain": false,
+    "expected_channels": [
+      "vibration",
+      "power"
+    ]
+  },
+  "SC-004": {
+    "causes": [
+      "lubrication_failure"
+    ],
+    "contradiction": false,
+    "abstain": false,
+    "expected_channels": [
+      "vibration",
+      "temperature"
+    ]
+  },
+  "SC-005": {
+    "causes": [
+      "normal"
+    ],
+    "contradiction": false,
+    "abstain": false,
+    "expected_channels": []
+  },
+  "SC-006": {
+    "causes": [
+      "sensor_malfunction"
+    ],
+    "contradiction": true,
+    "abstain": false,
+    "expected_channels": [
+      "pressure"
+    ]
+  },
+  "SC-007": {
+    "causes": [
+      "insufficient_evidence"
+    ],
+    "contradiction": false,
+    "abstain": true,
+    "expected_channels": []
+  },
+  "SC-008": {
+    "causes": [
+      "insufficient_evidence"
+    ],
+    "contradiction": true,
+    "abstain": true,
+    "expected_channels": [
+      "pressure"
+    ]
+  },
+  "SC-009": {
+    "causes": [
+      "misalignment",
+      "cooling_degradation"
+    ],
+    "contradiction": false,
+    "abstain": false,
+    "expected_channels": [
+      "vibration",
+      "temperature",
+      "power"
+    ]
+  },
+  "SC-010": {
+    "causes": [
+      "insufficient_evidence"
+    ],
+    "contradiction": false,
+    "abstain": true,
+    "expected_channels": []
+  },
+  "SC-011": {
+    "causes": [
+      "bearing_degradation"
+    ],
+    "contradiction": false,
+    "abstain": false,
+    "expected_channels": [
+      "vibration"
+    ]
+  },
+  "SC-012": {
+    "causes": [
+      "cooling_degradation"
+    ],
+    "contradiction": false,
+    "abstain": false,
+    "expected_channels": [
+      "temperature"
+    ]
+  },
+  "SC-013": {
+    "causes": [
+      "misalignment"
+    ],
+    "contradiction": false,
+    "abstain": false,
+    "expected_channels": [
+      "vibration",
+      "power"
+    ]
+  },
+  "SC-014": {
+    "causes": [
+      "lubrication_failure"
+    ],
+    "contradiction": false,
+    "abstain": false,
+    "expected_channels": [
+      "vibration",
+      "temperature"
+    ]
+  },
+  "SC-015": {
+    "causes": [
+      "normal"
+    ],
+    "contradiction": false,
+    "abstain": false,
+    "expected_channels": []
+  },
+  "SC-016": {
+    "causes": [
+      "sensor_malfunction"
+    ],
+    "contradiction": true,
+    "abstain": false,
+    "expected_channels": [
+      "pressure"
+    ]
+  },
+  "SC-017": {
+    "causes": [
+      "insufficient_evidence"
+    ],
+    "contradiction": false,
+    "abstain": true,
+    "expected_channels": []
+  },
+  "SC-018": {
+    "causes": [
+      "insufficient_evidence"
+    ],
+    "contradiction": true,
+    "abstain": true,
+    "expected_channels": [
+      "pressure"
+    ]
+  },
+  "SC-019": {
+    "causes": [
+      "misalignment",
+      "cooling_degradation"
+    ],
+    "contradiction": false,
+    "abstain": false,
+    "expected_channels": [
+      "vibration",
+      "temperature",
+      "power"
+    ]
+  },
+  "SC-020": {
+    "causes": [
+      "insufficient_evidence"
+    ],
+    "contradiction": false,
+    "abstain": true,
+    "expected_channels": []
+  },
+  "SC-021": {
+    "causes": [
+      "bearing_degradation"
+    ],
+    "contradiction": false,
+    "abstain": false,
+    "expected_channels": [
+      "vibration"
+    ]
+  },
+  "SC-022": {
+    "causes": [
+      "cooling_degradation"
+    ],
+    "contradiction": false,
+    "abstain": false,
+    "expected_channels": [
+      "temperature"
+    ]
+  },
+  "SC-023": {
+    "causes": [
+      "misalignment"
+    ],
+    "contradiction": false,
+    "abstain": false,
+    "expected_channels": [
+      "vibration",
+      "power"
+    ]
+  },
+  "SC-024": {
+    "causes": [
+      "lubrication_failure"
+    ],
+    "contradiction": false,
+    "abstain": false,
+    "expected_channels": [
+      "vibration",
+      "temperature"
+    ]
+  },
+  "SC-025": {
+    "causes": [
+      "normal"
+    ],
+    "contradiction": false,
+    "abstain": false,
+    "expected_channels": []
+  }
+}

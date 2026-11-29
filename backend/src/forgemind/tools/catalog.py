@@ -1,0 +1,85 @@
+import json
+from functools import cached_property
+from statistics import correlation, mean, pstdev
+
+from forgemind.application.config import ROOT
+from forgemind.domain.models import Evidence
+
+TOOLS = {
+    "sensor": ("get_sensor_history","calculate_sensor_statistics","detect_anomalies","compare_operating_thresholds"),
+    "knowledge": ("search_technical_documents","get_equipment_specifications","get_known_failure_modes"),
+    "maintenance": ("get_maintenance_history","get_previous_incidents","check_maintenance_schedule","get_component_lifecycle"),
+}
+
+
+class Catalog:
+    def __init__(self, path=ROOT/"datasets/corpus.json"):
+        data = json.loads(path.read_text())
+        self.equipment = {x["id"]:x for x in data["equipment"]}
+        self.scenarios = {x["id"]:x for x in data["scenarios"]}
+        self.channels = data["channels"]
+        self.documents = data["documents"]
+
+    def scope(self, scenario_id, equipment_id):
+        case = self.scenarios.get(scenario_id)
+        if case is None or case["equipment_id"] != equipment_id:
+            raise ValueError("Unknown scenario or mismatched equipment")
+        return CaseTools(self, case)
+
+
+class CaseTools:
+    def __init__(self, catalog, case):
+        self.catalog = catalog
+        self.case = case
+        self.asset = catalog.equipment[case["equipment_id"]]
+
+    @cached_property
+    def stats(self):
+        result = {}
+        for channel, limit in self.asset["thresholds"].items():
+            values = [row[channel] for row in self.case["samples"] if row[channel] is not None]
+            baseline = [row[channel] for row in self.case["samples"][:16] if row[channel] is not None]
+            spread = pstdev(baseline) if baseline else 0
+            result[channel] = dict(count=len(values), mean=round(mean(values),3) if values else None,
+                peak=max(values, default=None), baseline_sd=round(spread,3),
+                peak_z=round((max(values)-mean(baseline))/spread,2) if spread else None,
+                excursions=sum(v>limit for v in values), limit=limit)
+        return result
+
+    def read(self, role: str, name: str, query: str = "") -> Evidence:
+        if name not in TOOLS.get(role, ()) or len(query)>160:
+            raise ValueError("Invalid tool or query")
+        m = self.case["maintenance"]
+        abnormal = [k for k,v in self.stats.items() if v["excursions"]]
+        match name:
+            case "get_sensor_history":
+                payload = {"samples":self.case["samples"][::4],"units": self.catalog.channels}
+            case "calculate_sensor_statistics":
+                payload = self.stats
+            case "detect_anomalies":
+                pairs = {}
+                for i,a in enumerate(abnormal):
+                    for b in abnormal[i+1:]:
+                        rows = [(x[a],x[b]) for x in self.case["samples"] if x[a] is not None and x[b] is not None]
+                        if len(rows)>1 and all(len(set(v))>1 for v in zip(*rows)):
+                            pairs[f"{a}/{b}"] = round(correlation(*zip(*rows)),3)
+                payload = {"channels":abnormal, "missing":[k for k,v in self.stats.items() if v["count"]<len(self.case["samples"])], "correlations":pairs}
+            case "compare_operating_thresholds":
+                payload = {k:{"peak":v["peak"],"limit":v["limit"]} for k,v in self.stats.items()}
+            case "search_technical_documents" | "get_known_failure_modes":
+                words = set(query.lower().split())
+                docs = sorted(self.catalog.documents,key=lambda d: -len(words.intersection((d["text"]+" "+d["title"]).lower().split())))
+                payload = {"documents": docs[:3] if query else docs}
+            case "get_equipment_specifications":
+                payload = self.asset
+            case "get_previous_incidents":
+                payload = {"records":m["previous_incidents"]}
+            case "check_maintenance_schedule":
+                payload = {"overdue":m["last_service_days"]>m["interval_days"], "interval_days":m["interval_days"], "elapsed_days":m["last_service_days"]}
+            case "get_component_lifecycle":
+                payload = {k:m[k] for k in ("component_age_hours","rated_life_hours")}
+            case "get_maintenance_history":
+                payload = {k:m[k] for k in ("work","last_service_days","reference_gauge","calibration_check")}
+        from hashlib import sha256
+        suffix = "-"+sha256(query.encode()).hexdigest()[:10] if query else ""
+        return Evidence(id=f"{self.case['id']}/{name}{suffix}", source=role, tool=name, summary=name.replace("_"," ").capitalize(), values=payload)
