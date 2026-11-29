@@ -48,3 +48,20 @@ async def test_responses_retry_and_accounting(service, make_run, monkeypatch):
     with pytest.raises(LimitReached):
         budget.reserve("fixture", 1, 1)
     await client.close()
+
+
+def test_response_schema_tracks_evidence_between_tool_turns():
+    from forgemind.domain.models import Diagnosis
+    from forgemind.engines.openai.evidence_schema import EvidenceOutputSchema
+
+    ledger = []
+    schema = EvidenceOutputSchema(Diagnosis, lambda: list(ledger))
+
+    def items(model):
+        return model["$defs"]["DiagnosticHypothesis"]["properties"]["evidence_ids"]["items"]
+
+    initial = schema.json_schema()
+    assert "enum" not in items(initial)
+    ledger.append("SC-001/detect_anomalies")
+    assert items(schema.json_schema())["enum"] == ledger
+    assert "enum" not in items(initial)

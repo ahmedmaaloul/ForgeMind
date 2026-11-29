@@ -8,6 +8,7 @@ from agents.retry import ModelRetrySettings
 
 from forgemind.agents import critic, supervisor
 from forgemind.domain.models import CriticVerdict, Diagnosis, InvestigationPlan, validate_references
+from forgemind.engines.openai.evidence_schema import EvidenceOutputSchema
 from forgemind.engines.openai.meter import Budget, LimitReached, MeteredResponses
 from forgemind.engines.openai.offline import SPECIALISTS, OfflineModel
 from forgemind.prompts import BOUNDARY
@@ -152,6 +153,16 @@ class Harness:
             tool_choice="required" if phase == "ticket" else None,
             parallel_tool_calls=False if phase == "ticket" else None,
         )
+        if not self.state.mock and output and phase != "plan":
+
+            def available_ids():
+                return sorted(
+                    ev.id
+                    for ev in self.state.evidence.values()
+                    if phase not in SPECIALISTS or ev.source == phase
+                )
+
+            output = EvidenceOutputSchema(output, available_ids)
         return Agent(
             name=actor,
             instructions=BOUNDARY + instructions,
@@ -211,7 +222,7 @@ class Harness:
                 if result.interruptions:
                     self.hooks.finish(agent.name)
                 return result
-            value = agent.output_type.model_validate(result.final_output)
+            value = result.final_output  # Runner already parsed the declared Pydantic output.
             validate_references(value, self.state.evidence)
             return value
         except BaseException as exc:
