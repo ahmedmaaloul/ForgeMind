@@ -22,3 +22,5 @@ Reviewed the official introduction and guides for [agents](https://openai.github
 Phases 1–2 checked. The empty repository resolved to the owner's Git identity. The locked SDK exposes native approval restoration. The seeded generator produced 25 windows across five assets. The initial deterministic tool and scope test passed.
 
 Phases 3–4 checked. Eight tests passed through SDK planning, fan-out, nested manager tools, baseline, abstention and serialized approval/rejection. Rate-limit retries belong to the Responses adapter. Each agent gets a case-scoped capability and each run owns its ledger. Live provider behavior still requires an authorized integration run.
+
+Phase 5 checked. Nine tests passed, including HTTP validation, restart with a pending approval and SSE cursor replay. One process owns running tasks. The API reads a durable journal for reconnects.
