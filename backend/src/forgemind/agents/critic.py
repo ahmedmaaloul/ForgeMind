@@ -1,0 +1,1 @@
+INSTRUCTIONS = "Independently audit each hypothesis against its cited measurements and documents. Check competing explanations, gaps, gauge disagreement and unsupported claims. Request targeted revision for remediable gaps. Abstain when observations cannot distinguish causes."
