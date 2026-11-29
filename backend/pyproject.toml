@@ -1,0 +1,21 @@
+[project]
+name = "forgemind"
+version = "0.1.0"
+description = "Evidence-backed investigation of simulated industrial incidents"
+requires-python = ">=3.12"
+dependencies = ["openai-agents==0.26.0", "fastapi", "pydantic>=2,<3", "pydantic-settings", "sqlalchemy>=2,<3", "uvicorn", "httpx"]
+
+[dependency-groups]
+dev = ["pytest", "pytest-asyncio", "pytest-cov", "ruff"]
+
+[tool.uv]
+package = false
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+asyncio_mode = "auto"
+markers = ["live: explicitly authorized paid model integration"]
+
+[tool.ruff]
+target-version = "py312"
+line-length = 100

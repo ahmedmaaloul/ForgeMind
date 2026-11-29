@@ -1,0 +1,13 @@
+.env
+.env.local
+*.db*
+*.sqlite*
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+.coverage
+.venv/
+node_modules/
+.next/
+*.tsbuildinfo
+runtime/
