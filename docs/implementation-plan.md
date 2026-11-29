@@ -35,4 +35,8 @@ The design pass used the upstream Impeccable 4.12.0 Codex skill and its detector
 
 All eight implementation phases have a local verification record. The hosted backend and frontend jobs also passed on main at `c8b3be5`. [GitHub Actions run](https://github.com/ahmedmaaloul/ForgeMind/actions/runs/46291542168)
 
-At that revision, the backend suite passed 28 tests in simulation and skipped the opt-in live test. The next open integration check is a live Responses call. The existing live test runs a full parallel investigation and can issue multiple billable requests. Multi-user deployment remains unverified.
+At that revision, the backend suite passed 28 tests in simulation and skipped the opt-in live test.
+
+On 2026-11-29, a single direct Responses request to `gpt-6-luna` returned the requested word `OK`. The API reported 13 input tokens and 17 output tokens. At the locally configured rates, the estimated cost was USD 0.0000098. The request used a synthetic prompt with retries disabled. ForgeMind continued serving the local simulation.
+
+The next integration check is an end-to-end investigation through ForgeMind’s live adapter. The opt-in test runs a full parallel investigation and can issue multiple billable requests. Multi-user deployment remains unverified.
