@@ -24,3 +24,5 @@ Phases 1–2 checked. The empty repository resolved to the owner's Git identity.
 Phases 3–4 checked. Eight tests passed through SDK planning, fan-out, nested manager tools, baseline, abstention and serialized approval/rejection. Rate-limit retries belong to the Responses adapter. Each agent gets a case-scoped capability and each run owns its ledger. Live provider behavior still requires an authorized integration run.
 
 Phase 5 checked. Nine tests passed, including HTTP validation, restart with a pending approval and SSE cursor replay. One process owns running tasks. The API reads a durable journal for reconnects.
+
+Phase 6 checked. The TypeScript check and optimized Next build passed. Chromium started an investigation, opened its report, approved a ticket, displayed measured benchmark results and navigated reports at 390 px without horizontal overflow. The production frontend proxies same-origin API and SSE requests.
