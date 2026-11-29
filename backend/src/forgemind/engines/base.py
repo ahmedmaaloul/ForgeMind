@@ -1,4 +1,5 @@
 from typing import Protocol
+
 from forgemind.domain.models import ApprovalDecision, InvestigationState
 
 

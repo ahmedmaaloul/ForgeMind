@@ -26,3 +26,5 @@ Phases 3–4 checked. Eight tests passed through SDK planning, fan-out, nested m
 Phase 5 checked. Nine tests passed, including HTTP validation, restart with a pending approval and SSE cursor replay. One process owns running tasks. The API reads a durable journal for reconnects.
 
 Phase 6 checked. The TypeScript check and optimized Next build passed. Chromium started an investigation, opened its report, approved a ticket, displayed measured benchmark results and navigated reports at 390 px without horizontal overflow. The production frontend proxies same-origin API and SSE requests.
+
+Phase 7 checked. The offline suite passed 25 tests and skipped the opt-in paid test. Coverage was 99.11% over the deterministic domain, tools, orchestration, persistence and evaluation metric modules, and 94% across the backend. Tests cover malformed and invented references, unauthorized tool selection, modified manuals, concurrent investigations, timeouts, bounded retries and refinements, and checkpoint restoration failures. One benchmark repetition recorded 75 simulated investigations across the three modes. Live diagnostic accuracy and cost remain unmeasured.

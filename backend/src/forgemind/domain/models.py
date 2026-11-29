@@ -10,7 +10,15 @@ Mode = Literal["single_agent", "parallel_workflow", "manager_tools"]
 Role = Literal["sensor", "knowledge", "maintenance"]
 Status = Literal["queued", "running", "waiting_for_approval", "resuming", "completed", "failed"]
 Severity = Literal["nominal", "elevated", "critical"]
-Cause = Literal["normal", "bearing_degradation", "lubrication_failure", "cooling_degradation", "misalignment", "sensor_malfunction", "insufficient_evidence"]
+Cause = Literal[
+    "normal",
+    "bearing_degradation",
+    "lubrication_failure",
+    "cooling_degradation",
+    "misalignment",
+    "sensor_malfunction",
+    "insufficient_evidence",
+]
 
 
 def now() -> datetime:
@@ -151,4 +159,5 @@ def validate_references(value: BaseModel, ledger: dict[str, Evidence]) -> None:
         elif isinstance(node, list):
             for child in node:
                 visit(child)
+
     visit(value.model_dump())

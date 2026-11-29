@@ -72,17 +72,17 @@
     {
       "id": "D01",
       "title": "Bearing wear",
-      "text": "A sustained rise in vibration can indicate bearing race wear. Inspect the race and verify shaft alignment."
+      "text": "A sustained rise in vibration can indicate bearing race wear. Inspect the race and verify shaft alignment. Reference case FI-11 recorded an isolated vibration rise with stable drive power."
     },
     {
       "id": "D02",
       "title": "Cooling circuit",
-      "text": "Elevated temperature with steady speed can indicate reduced heat transfer. Inspect coolant circulation."
+      "text": "Elevated temperature with steady speed can indicate reduced heat transfer. Inspect coolant circulation. Reference case FI-12 traced temperature drift to restricted heat exchange."
     },
     {
       "id": "D03",
       "title": "Shaft alignment",
-      "text": "Coupled vibration and power increases warrant a shaft alignment inspection."
+      "text": "Coupled vibration and power increases warrant a shaft alignment inspection. Reference case FI-13 recorded both excursions after a coupling change."
     },
     {
       "id": "D04",
@@ -489,12 +489,31 @@
       ],
       "maintenance": {
         "last_service_days": 32,
+        "work_orders": [
+          {
+            "id": "SC-001-W1",
+            "days_ago": 32,
+            "task": "Lubricate drive-end bearing",
+            "inspection": "No visible contamination"
+          },
+          {
+            "id": "SC-001-W2",
+            "days_ago": 122,
+            "task": "Inspect coupling and thermal loop",
+            "inspection": "Clearances within reference range"
+          }
+        ],
         "interval_days": 90,
         "work": "Lubrication service",
         "reference_gauge": "unavailable",
         "calibration_check": "unverified",
         "previous_incidents": [
-          "High vibration inspection"
+          {
+            "id": "SC-001-H1",
+            "days_ago": 142,
+            "observation": "Vibration increased under steady load",
+            "outcome": "Inspected mounting and bearing housing; signal returned within limits"
+          }
         ],
         "component_age_hours": 4100,
         "rated_life_hours": 12000
@@ -893,6 +912,20 @@
       ],
       "maintenance": {
         "last_service_days": 32,
+        "work_orders": [
+          {
+            "id": "SC-002-W1",
+            "days_ago": 32,
+            "task": "Lubricate drive-end bearing",
+            "inspection": "No visible contamination"
+          },
+          {
+            "id": "SC-002-W2",
+            "days_ago": 122,
+            "task": "Inspect coupling and thermal loop",
+            "inspection": "Clearances within reference range"
+          }
+        ],
         "interval_days": 90,
         "work": "Lubrication service",
         "reference_gauge": "unavailable",
@@ -1295,12 +1328,31 @@
       ],
       "maintenance": {
         "last_service_days": 32,
+        "work_orders": [
+          {
+            "id": "SC-003-W1",
+            "days_ago": 32,
+            "task": "Lubricate drive-end bearing",
+            "inspection": "No visible contamination"
+          },
+          {
+            "id": "SC-003-W2",
+            "days_ago": 122,
+            "task": "Inspect coupling and thermal loop",
+            "inspection": "Clearances within reference range"
+          }
+        ],
         "interval_days": 90,
         "work": "Lubrication service",
         "reference_gauge": "unavailable",
         "calibration_check": "unverified",
         "previous_incidents": [
-          "High vibration inspection"
+          {
+            "id": "SC-003-H1",
+            "days_ago": 142,
+            "observation": "Vibration increased under steady load",
+            "outcome": "Inspected mounting and bearing housing; signal returned within limits"
+          }
         ],
         "component_age_hours": 4114,
         "rated_life_hours": 12000
@@ -1699,12 +1751,31 @@
       ],
       "maintenance": {
         "last_service_days": 110,
+        "work_orders": [
+          {
+            "id": "SC-004-W1",
+            "days_ago": 110,
+            "task": "Lubricate drive-end bearing",
+            "inspection": "No visible contamination"
+          },
+          {
+            "id": "SC-004-W2",
+            "days_ago": 200,
+            "task": "Inspect coupling and thermal loop",
+            "inspection": "Clearances within reference range"
+          }
+        ],
         "interval_days": 90,
         "work": "Lubrication service",
         "reference_gauge": "unavailable",
         "calibration_check": "unverified",
         "previous_incidents": [
-          "High vibration inspection"
+          {
+            "id": "SC-004-H1",
+            "days_ago": 142,
+            "observation": "Vibration increased under steady load",
+            "outcome": "Inspected mounting and bearing housing; signal returned within limits"
+          }
         ],
         "component_age_hours": 4121,
         "rated_life_hours": 12000
@@ -2103,6 +2174,20 @@
       ],
       "maintenance": {
         "last_service_days": 32,
+        "work_orders": [
+          {
+            "id": "SC-005-W1",
+            "days_ago": 32,
+            "task": "Lubricate drive-end bearing",
+            "inspection": "No visible contamination"
+          },
+          {
+            "id": "SC-005-W2",
+            "days_ago": 122,
+            "task": "Inspect coupling and thermal loop",
+            "inspection": "Clearances within reference range"
+          }
+        ],
         "interval_days": 90,
         "work": "Lubrication service",
         "reference_gauge": "unavailable",
@@ -2505,6 +2590,26 @@
       ],
       "maintenance": {
         "last_service_days": 32,
+        "work_orders": [
+          {
+            "id": "SC-006-W3",
+            "days_ago": 2,
+            "task": "Reseat pressure transducer connector",
+            "inspection": "Reference gauge retained for comparison"
+          },
+          {
+            "id": "SC-006-W1",
+            "days_ago": 32,
+            "task": "Lubricate drive-end bearing",
+            "inspection": "No visible contamination"
+          },
+          {
+            "id": "SC-006-W2",
+            "days_ago": 122,
+            "task": "Inspect coupling and thermal loop",
+            "inspection": "Clearances within reference range"
+          }
+        ],
         "interval_days": 90,
         "work": "Lubrication service",
         "reference_gauge": "nominal",
@@ -2907,6 +3012,20 @@
       ],
       "maintenance": {
         "last_service_days": 32,
+        "work_orders": [
+          {
+            "id": "SC-007-W1",
+            "days_ago": 32,
+            "task": "Lubricate drive-end bearing",
+            "inspection": "No visible contamination"
+          },
+          {
+            "id": "SC-007-W2",
+            "days_ago": 122,
+            "task": "Inspect coupling and thermal loop",
+            "inspection": "Clearances within reference range"
+          }
+        ],
         "interval_days": 90,
         "work": "Lubrication service",
         "reference_gauge": "unavailable",
@@ -3309,6 +3428,26 @@
       ],
       "maintenance": {
         "last_service_days": 32,
+        "work_orders": [
+          {
+            "id": "SC-008-W3",
+            "days_ago": 2,
+            "task": "Reseat pressure transducer connector",
+            "inspection": "Reference gauge retained for comparison"
+          },
+          {
+            "id": "SC-008-W1",
+            "days_ago": 32,
+            "task": "Lubricate drive-end bearing",
+            "inspection": "No visible contamination"
+          },
+          {
+            "id": "SC-008-W2",
+            "days_ago": 122,
+            "task": "Inspect coupling and thermal loop",
+            "inspection": "Clearances within reference range"
+          }
+        ],
         "interval_days": 90,
         "work": "Lubrication service",
         "reference_gauge": "nominal",
@@ -3711,6 +3850,20 @@
       ],
       "maintenance": {
         "last_service_days": 32,
+        "work_orders": [
+          {
+            "id": "SC-009-W1",
+            "days_ago": 32,
+            "task": "Lubricate drive-end bearing",
+            "inspection": "No visible contamination"
+          },
+          {
+            "id": "SC-009-W2",
+            "days_ago": 122,
+            "task": "Inspect coupling and thermal loop",
+            "inspection": "Clearances within reference range"
+          }
+        ],
         "interval_days": 90,
         "work": "Lubrication service",
         "reference_gauge": "unavailable",
@@ -4113,6 +4266,20 @@
       ],
       "maintenance": {
         "last_service_days": 32,
+        "work_orders": [
+          {
+            "id": "SC-010-W1",
+            "days_ago": 32,
+            "task": "Lubricate drive-end bearing",
+            "inspection": "No visible contamination"
+          },
+          {
+            "id": "SC-010-W2",
+            "days_ago": 122,
+            "task": "Inspect coupling and thermal loop",
+            "inspection": "Clearances within reference range"
+          }
+        ],
         "interval_days": 90,
         "work": "Lubrication service",
         "reference_gauge": "unavailable",
@@ -4515,12 +4682,31 @@
       ],
       "maintenance": {
         "last_service_days": 32,
+        "work_orders": [
+          {
+            "id": "SC-011-W1",
+            "days_ago": 32,
+            "task": "Lubricate drive-end bearing",
+            "inspection": "No visible contamination"
+          },
+          {
+            "id": "SC-011-W2",
+            "days_ago": 122,
+            "task": "Inspect coupling and thermal loop",
+            "inspection": "Clearances within reference range"
+          }
+        ],
         "interval_days": 90,
         "work": "Lubrication service",
         "reference_gauge": "unavailable",
         "calibration_check": "unverified",
         "previous_incidents": [
-          "High vibration inspection"
+          {
+            "id": "SC-011-H1",
+            "days_ago": 142,
+            "observation": "Vibration increased under steady load",
+            "outcome": "Inspected mounting and bearing housing; signal returned within limits"
+          }
         ],
         "component_age_hours": 4170,
         "rated_life_hours": 12000
@@ -4919,6 +5105,20 @@
       ],
       "maintenance": {
         "last_service_days": 32,
+        "work_orders": [
+          {
+            "id": "SC-012-W1",
+            "days_ago": 32,
+            "task": "Lubricate drive-end bearing",
+            "inspection": "No visible contamination"
+          },
+          {
+            "id": "SC-012-W2",
+            "days_ago": 122,
+            "task": "Inspect coupling and thermal loop",
+            "inspection": "Clearances within reference range"
+          }
+        ],
         "interval_days": 90,
         "work": "Lubrication service",
         "reference_gauge": "unavailable",
@@ -5321,12 +5521,31 @@
       ],
       "maintenance": {
         "last_service_days": 32,
+        "work_orders": [
+          {
+            "id": "SC-013-W1",
+            "days_ago": 32,
+            "task": "Lubricate drive-end bearing",
+            "inspection": "No visible contamination"
+          },
+          {
+            "id": "SC-013-W2",
+            "days_ago": 122,
+            "task": "Inspect coupling and thermal loop",
+            "inspection": "Clearances within reference range"
+          }
+        ],
         "interval_days": 90,
         "work": "Lubrication service",
         "reference_gauge": "unavailable",
         "calibration_check": "unverified",
         "previous_incidents": [
-          "High vibration inspection"
+          {
+            "id": "SC-013-H1",
+            "days_ago": 142,
+            "observation": "Vibration increased under steady load",
+            "outcome": "Inspected mounting and bearing housing; signal returned within limits"
+          }
         ],
         "component_age_hours": 4184,
         "rated_life_hours": 12000
@@ -5725,12 +5944,31 @@
       ],
       "maintenance": {
         "last_service_days": 110,
+        "work_orders": [
+          {
+            "id": "SC-014-W1",
+            "days_ago": 110,
+            "task": "Lubricate drive-end bearing",
+            "inspection": "No visible contamination"
+          },
+          {
+            "id": "SC-014-W2",
+            "days_ago": 200,
+            "task": "Inspect coupling and thermal loop",
+            "inspection": "Clearances within reference range"
+          }
+        ],
         "interval_days": 90,
         "work": "Lubrication service",
         "reference_gauge": "unavailable",
         "calibration_check": "unverified",
         "previous_incidents": [
-          "High vibration inspection"
+          {
+            "id": "SC-014-H1",
+            "days_ago": 142,
+            "observation": "Vibration increased under steady load",
+            "outcome": "Inspected mounting and bearing housing; signal returned within limits"
+          }
         ],
         "component_age_hours": 4191,
         "rated_life_hours": 12000
@@ -6129,6 +6367,20 @@
       ],
       "maintenance": {
         "last_service_days": 32,
+        "work_orders": [
+          {
+            "id": "SC-015-W1",
+            "days_ago": 32,
+            "task": "Lubricate drive-end bearing",
+            "inspection": "No visible contamination"
+          },
+          {
+            "id": "SC-015-W2",
+            "days_ago": 122,
+            "task": "Inspect coupling and thermal loop",
+            "inspection": "Clearances within reference range"
+          }
+        ],
         "interval_days": 90,
         "work": "Lubrication service",
         "reference_gauge": "unavailable",
@@ -6531,6 +6783,26 @@
       ],
       "maintenance": {
         "last_service_days": 32,
+        "work_orders": [
+          {
+            "id": "SC-016-W3",
+            "days_ago": 2,
+            "task": "Reseat pressure transducer connector",
+            "inspection": "Reference gauge retained for comparison"
+          },
+          {
+            "id": "SC-016-W1",
+            "days_ago": 32,
+            "task": "Lubricate drive-end bearing",
+            "inspection": "No visible contamination"
+          },
+          {
+            "id": "SC-016-W2",
+            "days_ago": 122,
+            "task": "Inspect coupling and thermal loop",
+            "inspection": "Clearances within reference range"
+          }
+        ],
         "interval_days": 90,
         "work": "Lubrication service",
         "reference_gauge": "nominal",
@@ -6933,6 +7205,20 @@
       ],
       "maintenance": {
         "last_service_days": 32,
+        "work_orders": [
+          {
+            "id": "SC-017-W1",
+            "days_ago": 32,
+            "task": "Lubricate drive-end bearing",
+            "inspection": "No visible contamination"
+          },
+          {
+            "id": "SC-017-W2",
+            "days_ago": 122,
+            "task": "Inspect coupling and thermal loop",
+            "inspection": "Clearances within reference range"
+          }
+        ],
         "interval_days": 90,
         "work": "Lubrication service",
         "reference_gauge": "unavailable",
@@ -7335,6 +7621,26 @@
       ],
       "maintenance": {
         "last_service_days": 32,
+        "work_orders": [
+          {
+            "id": "SC-018-W3",
+            "days_ago": 2,
+            "task": "Reseat pressure transducer connector",
+            "inspection": "Reference gauge retained for comparison"
+          },
+          {
+            "id": "SC-018-W1",
+            "days_ago": 32,
+            "task": "Lubricate drive-end bearing",
+            "inspection": "No visible contamination"
+          },
+          {
+            "id": "SC-018-W2",
+            "days_ago": 122,
+            "task": "Inspect coupling and thermal loop",
+            "inspection": "Clearances within reference range"
+          }
+        ],
         "interval_days": 90,
         "work": "Lubrication service",
         "reference_gauge": "nominal",
@@ -7737,6 +8043,20 @@
       ],
       "maintenance": {
         "last_service_days": 32,
+        "work_orders": [
+          {
+            "id": "SC-019-W1",
+            "days_ago": 32,
+            "task": "Lubricate drive-end bearing",
+            "inspection": "No visible contamination"
+          },
+          {
+            "id": "SC-019-W2",
+            "days_ago": 122,
+            "task": "Inspect coupling and thermal loop",
+            "inspection": "Clearances within reference range"
+          }
+        ],
         "interval_days": 90,
         "work": "Lubrication service",
         "reference_gauge": "unavailable",
@@ -8139,6 +8459,20 @@
       ],
       "maintenance": {
         "last_service_days": 32,
+        "work_orders": [
+          {
+            "id": "SC-020-W1",
+            "days_ago": 32,
+            "task": "Lubricate drive-end bearing",
+            "inspection": "No visible contamination"
+          },
+          {
+            "id": "SC-020-W2",
+            "days_ago": 122,
+            "task": "Inspect coupling and thermal loop",
+            "inspection": "Clearances within reference range"
+          }
+        ],
         "interval_days": 90,
         "work": "Lubrication service",
         "reference_gauge": "unavailable",
@@ -8541,12 +8875,31 @@
       ],
       "maintenance": {
         "last_service_days": 32,
+        "work_orders": [
+          {
+            "id": "SC-021-W1",
+            "days_ago": 32,
+            "task": "Lubricate drive-end bearing",
+            "inspection": "No visible contamination"
+          },
+          {
+            "id": "SC-021-W2",
+            "days_ago": 122,
+            "task": "Inspect coupling and thermal loop",
+            "inspection": "Clearances within reference range"
+          }
+        ],
         "interval_days": 90,
         "work": "Lubrication service",
         "reference_gauge": "unavailable",
         "calibration_check": "unverified",
         "previous_incidents": [
-          "High vibration inspection"
+          {
+            "id": "SC-021-H1",
+            "days_ago": 142,
+            "observation": "Vibration increased under steady load",
+            "outcome": "Inspected mounting and bearing housing; signal returned within limits"
+          }
         ],
         "component_age_hours": 4240,
         "rated_life_hours": 12000
@@ -8945,6 +9298,20 @@
       ],
       "maintenance": {
         "last_service_days": 32,
+        "work_orders": [
+          {
+            "id": "SC-022-W1",
+            "days_ago": 32,
+            "task": "Lubricate drive-end bearing",
+            "inspection": "No visible contamination"
+          },
+          {
+            "id": "SC-022-W2",
+            "days_ago": 122,
+            "task": "Inspect coupling and thermal loop",
+            "inspection": "Clearances within reference range"
+          }
+        ],
         "interval_days": 90,
         "work": "Lubrication service",
         "reference_gauge": "unavailable",
@@ -9347,12 +9714,31 @@
       ],
       "maintenance": {
         "last_service_days": 32,
+        "work_orders": [
+          {
+            "id": "SC-023-W1",
+            "days_ago": 32,
+            "task": "Lubricate drive-end bearing",
+            "inspection": "No visible contamination"
+          },
+          {
+            "id": "SC-023-W2",
+            "days_ago": 122,
+            "task": "Inspect coupling and thermal loop",
+            "inspection": "Clearances within reference range"
+          }
+        ],
         "interval_days": 90,
         "work": "Lubrication service",
         "reference_gauge": "unavailable",
         "calibration_check": "unverified",
         "previous_incidents": [
-          "High vibration inspection"
+          {
+            "id": "SC-023-H1",
+            "days_ago": 142,
+            "observation": "Vibration increased under steady load",
+            "outcome": "Inspected mounting and bearing housing; signal returned within limits"
+          }
         ],
         "component_age_hours": 4254,
         "rated_life_hours": 12000
@@ -9751,12 +10137,31 @@
       ],
       "maintenance": {
         "last_service_days": 110,
+        "work_orders": [
+          {
+            "id": "SC-024-W1",
+            "days_ago": 110,
+            "task": "Lubricate drive-end bearing",
+            "inspection": "No visible contamination"
+          },
+          {
+            "id": "SC-024-W2",
+            "days_ago": 200,
+            "task": "Inspect coupling and thermal loop",
+            "inspection": "Clearances within reference range"
+          }
+        ],
         "interval_days": 90,
         "work": "Lubrication service",
         "reference_gauge": "unavailable",
         "calibration_check": "unverified",
         "previous_incidents": [
-          "High vibration inspection"
+          {
+            "id": "SC-024-H1",
+            "days_ago": 142,
+            "observation": "Vibration increased under steady load",
+            "outcome": "Inspected mounting and bearing housing; signal returned within limits"
+          }
         ],
         "component_age_hours": 4261,
         "rated_life_hours": 12000
@@ -10155,6 +10560,20 @@
       ],
       "maintenance": {
         "last_service_days": 32,
+        "work_orders": [
+          {
+            "id": "SC-025-W1",
+            "days_ago": 32,
+            "task": "Lubricate drive-end bearing",
+            "inspection": "No visible contamination"
+          },
+          {
+            "id": "SC-025-W2",
+            "days_ago": 122,
+            "task": "Inspect coupling and thermal loop",
+            "inspection": "Clearances within reference range"
+          }
+        ],
         "interval_days": 90,
         "work": "Lubrication service",
         "reference_gauge": "unavailable",
