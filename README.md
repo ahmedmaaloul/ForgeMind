@@ -61,6 +61,10 @@ flowchart TD
 
 The application controls parallelism, lifecycle and the refinement ceiling. Every run owns a serializable state and evidence ledger. The model controls planning, specialist interpretation and synthesis in live mode. The offline model drives the same SDK tools and interruption paths with deterministic responses.
 
+In this live SC-001 investigation, `gpt-6-luna` reviewed simulated motor telemetry through the Responses API. The specialists found 11 vibration readings above the operating limit. The critic accepted the report with the root cause still unresolved, and the proposed inspection reached human review.
+
+![Live SC-001 workflow with three completed specialists, their findings and the pending inspection approval](docs/screenshots/live-workflow.png)
+
 | Execution mode | Delegation and review |
 | --- | --- |
 | `single_agent` | One diagnostic role reads all eleven tools and self-reviews. This measures the cost and outcome of adding specialists. |
