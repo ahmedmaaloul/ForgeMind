@@ -2,7 +2,7 @@
 
 ForgeMind investigates anomalies in a simulated industrial fleet. An operator selects an equipment window, follows the agents as they collect evidence, reviews the diagnosis and decides whether to create a simulated maintenance ticket. Each diagnostic claim links back to the measurements, manual entries or service records available in that investigation.
 
-![Fleet overview showing simulated equipment condition and measured vibration](docs/overview.png)
+![Fleet overview after 25 live investigations on simulated telemetry, with five assets and zero pending approvals](docs/overview.png)
 
 ## Run locally
 
@@ -61,9 +61,21 @@ flowchart TD
 
 The application controls parallelism, lifecycle and the refinement ceiling. Every run owns a serializable state and evidence ledger. The model controls planning, specialist interpretation and synthesis in live mode. The offline model drives the same SDK tools and interruption paths with deterministic responses.
 
-In this live SC-001 investigation, `gpt-6-luna` reviewed simulated motor telemetry through the Responses API. The specialists found 11 vibration readings above the operating limit. The critic accepted the report with the root cause still unresolved, and the proposed inspection reached human review.
+### Live portfolio results
+
+ForgeMind produced 25 reports across the 25 seeded scenarios using `gpt-6-luna` and the parallel workflow. The leading cause codes matched the expected set on **15 of 25 cases (60%)** under the repository’s scoring rule. The critic accepted 11 reports, requested further revision on 8 at the refinement limit, and found insufficient evidence on 6. The 11 accepted reports led to approved local inspection tickets. These 25 runs recorded 331 model calls and an estimated USD 0.17046 at the configured token rates. SC-001 had been run separately before the other 24. [Per-scenario results](benchmarks/live-portfolio.csv) · [Scoring rules](docs/evaluation.md)
+
+In SC-001, the specialists found 11 motor vibration readings above the operating limit. The critic accepted the report with the root cause still unresolved. This capture shows the proposed inspection awaiting review, before its ticket was approved.
 
 ![Live SC-001 workflow with three completed specialists, their findings and the pending inspection approval](docs/screenshots/live-workflow.png)
+
+In SC-008, compressor pressure peaked at 11.26 bar against an 8.48-bar limit, while the reference gauge was recorded as nominal. Its calibration was unverified. The critic found the evidence insufficient to establish the cause, and the workflow closed the investigation without a ticket.
+
+![SC-008 live diagnostic report showing pressure excursions, ranked explanations and evidence links](docs/screenshots/pressure-evidence.png)
+
+In SC-004, bearing temperature and vibration rose together and lubrication service was overdue. The report proposed an inspection. After approval, ForgeMind recorded the decision and generated a local ticket ID.
+
+![SC-004 maintenance review showing the approved inspection, cited records and simulated ticket ID](docs/screenshots/approved-inspection.png)
 
 | Execution mode | Delegation and review |
 | --- | --- |
