@@ -46,3 +46,16 @@ async def test_pending_decision_can_resume_after_transient_restore_failure(
         )
     await service.resume(restored, decision)
     assert restored.ticket_id and restored.report.approval_status == "approved"
+
+
+@pytest.mark.parametrize("decision", ["approved", "rejected"])
+async def test_ticket_review_after_switching_investigation_mode(service, make_run, decision):
+    state = make_run()
+    await service.investigate(state)
+    # Ticket checkpoints are deterministic for both live and mock investigations.
+    service.cfg.mock_mode = False
+    assert service.client is None
+    restored = service.store.get(state.id)
+    await service.resume(restored, ApprovalDecision(decision=decision, reason="Operator review"))
+    assert restored.report.approval_status == decision
+    assert bool(restored.ticket_id) == (decision == "approved")

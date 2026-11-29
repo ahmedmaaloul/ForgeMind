@@ -33,8 +33,6 @@ class SDKEngine:
                 raise ValueError("Configure verified pricing for every selected model")
 
     def harness(self, state: InvestigationState) -> Harness:
-        if state.mock != self.cfg.mock_mode:
-            raise ValueError("Restore the original engine mode to resume")
         return Harness(
             state,
             self.cfg,
@@ -51,6 +49,8 @@ class SDKEngine:
         self.store.record(state, "investigation_started", "workflow", expected="queued")
         try:
             async with asyncio.timeout(self.cfg.workflow_timeout_seconds):
+                if state.mock != self.cfg.mock_mode:
+                    raise ValueError("Investigation mode differs from the configured engine")
                 checkpoint = await investigate(self.harness(state))
             state.status = "waiting_for_approval" if checkpoint else "completed"
             kind = "approval_requested" if checkpoint else "investigation_completed"
