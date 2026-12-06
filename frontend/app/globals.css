@@ -214,6 +214,16 @@
   }
 }
 
+/* With WebGL drawn by the CPU, every blurred control over the twin would be re-blurred for
+   each frame of the 3D view. Like Reduce Transparency, the material turns solid instead.
+   Unlayered, so it wins over the backdrop-blur utilities. */
+[data-software-gl] {
+  --material: var(--card);
+}
+[data-software-gl] * {
+  backdrop-filter: none;
+}
+
 /* React Flow ships its own node styles; give them the grouped-container look. */
 .react-flow__node-default {
   background: var(--card);

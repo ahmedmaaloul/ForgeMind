@@ -51,9 +51,11 @@ test("simulate a cooling fault and watch it cross the limit", async ({
   await page.getByRole("button", { name: "Run simulation" }).click();
   await expect(page.getByText("Temperature exceeded 80 °C")).toBeVisible();
   await expect(page.getByText(/Showing severe cooling fouling from 03:00/)).toBeVisible();
-  // Switching back to recorded data leaves simulator mode.
+  // Switching back to recorded data leaves simulator mode. The switch is a React transition,
+  // which a CPU-starved runner may hold for up to React's own 5 s limit, the same as the
+  // default expect timeout, so this check gets room beyond it.
   await page.getByRole("radio", { name: "Recorded" }).click();
-  await expect(page).not.toHaveURL(/source=simulator/);
+  await expect(page).not.toHaveURL(/source=simulator/, { timeout: 15_000 });
 });
 
 test("import a CSV and replay it, or see what to fix", async ({ page }) => {

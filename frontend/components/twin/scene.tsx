@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import {
   CameraControls,
@@ -17,6 +17,7 @@ import {
   type Family,
   type Reading,
 } from "@/lib/twin";
+import { softwareWebGL } from "./gpu";
 import { EquipmentModel, HOTSPOTS } from "./models";
 import { TwinContext } from "./parts";
 
@@ -137,6 +138,16 @@ function LabelProjector({
   return null;
 }
 
+/** Draws at most `fps` frames a second; the canvas must run on demand. */
+function FrameCap({ fps }: { fps: number }) {
+  const invalidate = useThree((s) => s.invalidate);
+  useEffect(() => {
+    const id = setInterval(() => invalidate(), 1000 / fps);
+    return () => clearInterval(id);
+  }, [invalidate, fps]);
+  return null;
+}
+
 function Rig({
   family,
   focus,
@@ -201,14 +212,20 @@ export default function TwinScene({
 }) {
   const labels: LabelRefs = useRef({});
   const leaders: LeaderRefs = useRef({});
+  // Without a GPU every pass costs CPU, so the scene drops the shadow map, multisampling and
+  // high-density pixels, bakes its contact shadow, and draws 30 frames a second. Decided
+  // before the canvas exists, because antialiasing is fixed when the WebGL context is made.
+  const [lite] = useState(softwareWebGL);
   return (
     <div className="relative size-full">
       <Canvas
-        shadows="percentage"
-        dpr={[1, 2]}
+        shadows={lite ? false : "percentage"}
+        dpr={lite ? 1 : [1, 2]}
+        frameloop={lite ? "demand" : "always"}
         camera={{ position: HOME.position, fov: 38 }}
-        gl={{ antialias: true }}
+        gl={{ antialias: !lite }}
       >
+        {lite && <FrameCap fps={30} />}
         <TwinContext.Provider value={{ readings, reducedMotion }}>
           <hemisphereLight args={["#ffffff", "#b9bec4", 1.2]} />
           <directionalLight
@@ -231,7 +248,10 @@ export default function TwinScene({
           <group key={family}>
             <EquipmentModel family={family} />
           </group>
+          {/* Re-mounted per machine so a baked shadow follows the model that is shown. */}
           <ContactShadows
+            key={family}
+            frames={lite ? 1 : Infinity}
             position-y={0.002}
             opacity={dark ? 0.7 : 0.35}
             scale={12}

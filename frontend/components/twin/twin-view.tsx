@@ -1,6 +1,6 @@
 "use client";
 import dynamic from "next/dynamic";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
   Download,
@@ -48,6 +48,7 @@ import {
   type Tone,
 } from "@/components/common";
 import { FaultTimeline } from "@/components/timeline";
+import { softwareWebGL } from "./gpu";
 
 // WebGL cannot render on the server, so the scene loads only in the browser.
 const TwinScene = dynamic(() => import("./scene"), {
@@ -130,6 +131,8 @@ function useThemeIsDark() {
   }, []);
   return dark;
 }
+
+const noSubscription = () => () => {};
 
 function useReducedMotion() {
   const [reduced, setReduced] = useState(false);
@@ -218,7 +221,9 @@ export default function TwinView() {
     [problems, setProblems] = useState<ImportProblem[]>([]),
     [uploading, setUploading] = useState(false);
   const dark = useThemeIsDark(),
-    reducedMotion = useReducedMotion();
+    reducedMotion = useReducedMotion(),
+    // A fixed fact about this browser: nothing to subscribe to, and unknown on the server.
+    softwareGl = useSyncExternalStore(noSubscription, softwareWebGL, () => false);
 
   useEffect(() => {
     Promise.all([api<Asset[]>("/equipment"), api<Scenario[]>("/scenarios")])
@@ -488,6 +493,7 @@ export default function TwinView() {
       <div className="grid items-start gap-8 xl:grid-cols-[minmax(0,1fr)_340px]">
         <section
           aria-label="3D replay"
+          data-software-gl={softwareGl || undefined}
           className="relative h-[clamp(340px,calc(100dvh-330px),760px)] overflow-hidden rounded-2xl bg-stage shadow-soft md:h-[clamp(380px,calc(100dvh-230px),540px)] xl:h-[clamp(380px,calc(100dvh-230px),760px)]"
         >
           <div role="img" aria-label={description} className="absolute inset-0">
