@@ -16,6 +16,8 @@ The API serves one process. Run multiple browser clients against this process. S
 
 The seeded generator emits sampled telemetry, service history, equipment limits, reference documents and a separate answer file. Channel limits are synthetic upper limits. The first 16 readings form the baseline for population deviations. Excursion counts use all available samples; correlations use pairwise complete readings and require nonzero variance. Missing and constant signals yield unavailable statistics where appropriate.
 
+A separate sandbox simulator in `forgemind.simulation` generates a window on request from coupled physical models with injectable faults. It imports nothing from the agent SDK and stores nothing. Its windows carry `SBX-` identifiers and never enter the scenario corpus, the agents' tools or the evaluator.
+
 Tools carry bounded inputs and stable evidence identifiers. Retrieved text is serialized as untrusted data. Unknown document digests fail catalog initialization. A trusted repository maintainer owns both the corpus and its manifest. Digest validation protects against unreviewed corpus changes within that trust boundary. The critic and evidence checks complement the capability boundary.
 
 ## SDK integration

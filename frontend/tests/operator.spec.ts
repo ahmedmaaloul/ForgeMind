@@ -40,6 +40,22 @@ test("replay a pressure excursion on the digital twin", async ({ page }) => {
   await expect(page.getByRole("button", { name: "Pause replay" })).toBeVisible();
 });
 
+test("simulate a cooling fault and watch it cross the limit", async ({
+  page,
+}) => {
+  await page.goto("/twin?asset=MTR-101&source=simulator");
+  await expect(page.locator("canvas")).toBeVisible();
+  await page.getByLabel("Fault").click();
+  await page.getByRole("option", { name: "Cooling fouling" }).click();
+  await page.getByRole("radio", { name: "Severe" }).click();
+  await page.getByRole("button", { name: "Run simulation" }).click();
+  await expect(page.getByText("Temperature exceeded 80 °C")).toBeVisible();
+  await expect(page.getByText(/Showing severe cooling fouling from 03:00/)).toBeVisible();
+  // Switching back to recorded data leaves simulator mode.
+  await page.getByRole("radio", { name: "Recorded" }).click();
+  await expect(page).not.toHaveURL(/source=simulator/);
+});
+
 test("inspect measurements and navigate at phone width", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");

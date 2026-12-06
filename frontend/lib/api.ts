@@ -82,6 +82,14 @@ export interface Series {
   units: Record<string, string>;
   samples: Record<string, number | null>[];
 }
+/** A simulated window from the sandbox: same shape as a recorded one, plus its inputs. */
+export interface SandboxWindow extends Series {
+  sandbox_id: string;
+  fault: string;
+  severity: number;
+  onset_minute: number;
+  seed: number;
+}
 export interface Summary {
   mode: string;
   mock: boolean;

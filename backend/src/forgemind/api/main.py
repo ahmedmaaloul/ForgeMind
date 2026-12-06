@@ -8,9 +8,10 @@ from fastapi.responses import JSONResponse, StreamingResponse
 
 from forgemind.application.config import Settings
 from forgemind.application.runtime import runtime
-from forgemind.contracts.api import CreateInvestigation
+from forgemind.contracts.api import CreateInvestigation, SandboxRequest
 from forgemind.domain.models import ApprovalDecision, IndustrialIncident, InvestigationState
 from forgemind.observability import configure_logging
+from forgemind.simulation import sandbox_id, simulate
 
 
 def create_app(settings=None):
@@ -122,6 +123,27 @@ def create_app(settings=None):
             {k: x[k] for k in ("id", "equipment_id", "title", "summary")}
             for x in app.state.runtime.catalog.scenarios.values()
         ]
+
+    @app.post(prefix + "/sandbox")
+    def sandbox(body: SandboxRequest):
+        """Simulate a window for an operator-chosen fault. Nothing is stored."""
+        catalog = app.state.runtime.catalog
+        if body.equipment_id not in catalog.equipment:
+            raise HTTPException(404, "Unknown equipment")
+        return {
+            "sandbox_id": sandbox_id(
+                body.equipment_id, body.fault, body.severity, body.onset_minute, body.seed
+            ),
+            "equipment_id": body.equipment_id,
+            "fault": body.fault,
+            "severity": body.severity,
+            "onset_minute": body.onset_minute,
+            "seed": body.seed,
+            "units": catalog.channels,
+            "samples": simulate(
+                body.equipment_id, body.fault, body.severity, body.onset_minute, body.seed
+            ),
+        }
 
     @app.post(prefix + "/investigations", status_code=202, response_model=InvestigationState)
     async def create(body: CreateInvestigation):

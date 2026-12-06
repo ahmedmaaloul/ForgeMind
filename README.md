@@ -50,6 +50,8 @@ Bearing temperature and vibration rose together, and lubrication service was ove
 
 The digital twin replays any seeded operating window on a procedural 3D model of the asset: an electric motor, hydraulic pump, compressor, bearing line or cooling unit. Each channel is tied to the component it is measured on. Shafts and fans turn in proportion to the recorded speed, the pressure gauge follows the reading, and a component with no signal goes dark and stops. Labels and the fault timeline under the scrubber mark every reading above its limit. **Jump to crossing** moves to the first reading over the limit. Space plays and pauses, and the arrow keys step one reading. The twin shows measurements only and never the evaluation labels, so diagnosis stays with the investigation.
 
+Switch the twin to **Simulator** to inject a fault instead of replaying a recorded window. Pick bearing wear, lubrication failure, cooling fouling, shaft misalignment, pressure transducer drift or signal dropout, then a severity and an onset time, and press **Run simulation** to watch it develop. Small coupled physical models drive the channels, so a lubrication fault raises both temperature and vibration while transducer drift moves only the pressure reading. The same inputs and seed always produce the same window. `POST /api/v1/sandbox` computes each window on request and stores nothing. Simulated windows stay out of the 25 benchmark scenarios, and the agents never see them.
+
 ![SC-008 replayed on the compressor twin, with receiver pressure at 11.26 bar against its 8.48-bar limit and the readings over the limit marked in red on the timeline](docs/screenshots/digital-twin.png)
 
 ## Run locally
@@ -62,7 +64,7 @@ docker compose up
 
 Open the [dashboard](http://localhost:3000) or [interactive API reference](http://localhost:8000/docs). The default engine runs locally without credentials. SQLite initializes on startup and persists in the Compose volume. Set `WEB_PORT` and `API_PORT` to change the published ports.
 
-Select **New investigation**, choose **SC-001** and start a **parallel workflow**. Open **View report**, inspect the vibration evidence and review the proposed action. Approval creates a local ticket ID. Rejection requires a reason. **SC-005** exercises normal operation, **SC-008** presents conflicting instruments and **SC-010** has no usable readings. Open **Digital Twin**, choose **Compressor** and **SC-008**, then press **Jump to crossing** to watch the pressure pass its limit.
+Select **New investigation**, choose **SC-001** and start a **parallel workflow**. Open **View report**, inspect the vibration evidence and review the proposed action. Approval creates a local ticket ID. Rejection requires a reason. **SC-005** exercises normal operation, **SC-008** presents conflicting instruments and **SC-010** has no usable readings. Open **Digital Twin**, choose **Compressor** and **SC-008**, then press **Jump to crossing** to watch the pressure pass its limit. Switch to **Simulator** and run a severe **Cooling fouling** fault to watch a temperature rise develop.
 
 ## How an investigation runs
 

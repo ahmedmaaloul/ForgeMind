@@ -2,8 +2,15 @@
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Pause, Play, RotateCcw, Tag as TagIcon } from "lucide-react";
-import { api, fmtUnit, type Asset, type Scenario, type Series } from "@/lib/api";
+import { Pause, Play, RotateCcw, Shuffle, Tag as TagIcon } from "lucide-react";
+import {
+  api,
+  fmtUnit,
+  type Asset,
+  type SandboxWindow,
+  type Scenario,
+  type Series,
+} from "@/lib/api";
 import {
   CHANNELS,
   COMPONENTS,
@@ -44,6 +51,27 @@ const SAMPLES_PER_SECOND = 4;
 const TICK_MS = 50;
 
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+
+/** Faults the sandbox can inject, in plain words. */
+const FAULTS: { value: string; label: string }[] = [
+  { value: "none", label: "Healthy, no fault" },
+  { value: "bearing_degradation", label: "Bearing wear" },
+  { value: "lubrication_failure", label: "Lubrication failure" },
+  { value: "cooling_degradation", label: "Cooling fouling" },
+  { value: "misalignment", label: "Shaft misalignment" },
+  { value: "transducer_drift", label: "Pressure transducer drift" },
+  { value: "signal_dropout", label: "Signal dropout" },
+];
+const SEVERITIES = [
+  { value: "0.4", label: "Mild" },
+  { value: "0.7", label: "Moderate" },
+  { value: "1", label: "Severe" },
+];
+const ONSETS = [0, 60, 120, 180, 240, 300, 360].map((m) => ({
+  value: String(m),
+  label: `From ${timeLabel(m)}`,
+}));
+const faultLabel = (v: string) => FAULTS.find((f) => f.value === v)?.label ?? v;
 
 const stateTone: Record<Reading["state"], Tone> = {
   nominal: "ok",
@@ -139,7 +167,13 @@ export default function TwinView() {
     [speed, setSpeed] = useState("1"),
     [focus, setFocus] = useState<Channel | null>(null),
     [labels, setLabels] = useState(true),
-    [error, setError] = useState("");
+    [error, setError] = useState(""),
+    [fault, setFault] = useState("bearing_degradation"),
+    [severity, setSeverity] = useState("1"),
+    [onset, setOnset] = useState("180"),
+    [seed, setSeed] = useState(1),
+    [running, setRunning] = useState(false);
+  const simulator = params.get("source") === "simulator";
   const dark = useThemeIsDark(),
     reducedMotion = useReducedMotion();
 
@@ -162,7 +196,7 @@ export default function TwinView() {
     )?.id || asset?.scenario_id;
 
   useEffect(() => {
-    if (!asset || !scenarioId) return;
+    if (simulator || !asset || !scenarioId) return;
     let active = true;
     setSeries(null);
     api<Series>(`/equipment/${asset.id}/sensors?scenario_id=${scenarioId}`)
@@ -178,7 +212,43 @@ export default function TwinView() {
     return () => {
       active = false;
     };
-  }, [asset, scenarioId]);
+  }, [simulator, asset, scenarioId]);
+
+  /** Simulate the chosen fault. Nothing is stored and agents never see it. */
+  async function runSimulation(replay: boolean) {
+    if (!asset) return;
+    setRunning(true);
+    setError("");
+    try {
+      const w = await api<SandboxWindow>("/sandbox", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          equipment_id: asset.id,
+          fault,
+          severity: Number(severity),
+          onset_minute: Number(onset),
+          seed,
+        }),
+      });
+      setSeries(w);
+      setFocus(null);
+      // A run replays from the start so the fault can be watched as it develops.
+      setT(replay ? 0 : w.samples.length - 1);
+      setPlaying(replay && !reducedMotion);
+    } catch (e) {
+      setError(String(e));
+    } finally {
+      setRunning(false);
+    }
+  }
+  // Entering the simulator, or switching asset inside it, shows that asset's result.
+  useEffect(() => {
+    if (simulator && asset) void runSimulation(false);
+    // Parameter changes wait for Run, so only the mode and asset trigger this.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [simulator, asset]);
+  const sandbox = simulator ? (series as SandboxWindow | null) : null;
 
   const samples = useMemo(() => series?.samples ?? [], [series]);
   const last = Math.max(0, samples.length - 1);
@@ -227,9 +297,10 @@ export default function TwinView() {
   const minute = minuteAt(t);
   const overLimit = CHANNELS.filter((c) => readings[c].state === "over_limit");
 
-  function select(nextAsset: string, nextScenario?: string) {
+  function select(nextAsset: string, nextScenario?: string, source = simulator) {
     const q = new URLSearchParams({ asset: nextAsset });
-    if (nextScenario) q.set("scenario", nextScenario);
+    if (nextScenario && !source) q.set("scenario", nextScenario);
+    if (source) q.set("source", "simulator");
     router.replace("/twin?" + q.toString(), { scroll: false });
   }
   function jump(i: number, channel?: Channel) {
@@ -265,7 +336,7 @@ export default function TwinView() {
   }, [togglePlay, last]);
 
   const description = asset
-    ? `3D model of ${asset.name} ${asset.id} at ${timeLabel(minute)} into scenario ${scenarioId}. ` +
+    ? `3D model of ${asset.name} ${asset.id} at ${timeLabel(minute)} into ${simulator ? "a simulated window" : `scenario ${scenarioId}`}. ` +
       (overLimit.length
         ? `Above limit: ${overLimit.join(", ")}.`
         : "All measured channels within limits.")
@@ -275,8 +346,24 @@ export default function TwinView() {
     <>
       <PageHeader
         title={asset?.name ?? "Digital Twin"}
-        detail={asset ? `${asset.id} · ${asset.area} · ${scenarioId}` : "Loading…"}
+        detail={
+          asset
+            ? simulator
+              ? `${asset.id} · ${asset.area} · Simulated`
+              : `${asset.id} · ${asset.area} · ${scenarioId}`
+            : "Loading…"
+        }
       >
+        <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
+          <Segmented
+            label="Telemetry source"
+            value={simulator ? "simulator" : "recorded"}
+            onChange={(v) => asset && select(asset.id, scenarioId, v === "simulator")}
+            options={[
+              { value: "recorded", label: "Recorded" },
+              { value: "simulator", label: "Simulator" },
+            ]}
+          />
         <div className="grid w-full grid-cols-[1.4fr_1fr] gap-2 sm:flex sm:w-auto">
           <ChoiceSelect
             className="min-w-0 sm:w-48"
@@ -285,15 +372,18 @@ export default function TwinView() {
             onChange={(v) => select(v)}
             options={assets.map((a) => ({ value: a.id, label: a.name }))}
           />
-          <ChoiceSelect
-            className="min-w-0 sm:w-32"
-            label="Operating window"
-            value={scenarioId ?? ""}
-            onChange={(v) => asset && select(asset.id, v)}
-            options={scenarios
-              .filter((s) => s.equipment_id === asset?.id)
-              .map((s) => ({ value: s.id, label: s.id }))}
-          />
+          {!simulator && (
+            <ChoiceSelect
+              className="min-w-0 sm:w-32"
+              label="Operating window"
+              value={scenarioId ?? ""}
+              onChange={(v) => asset && select(asset.id, v)}
+              options={scenarios
+                .filter((s) => s.equipment_id === asset?.id)
+                .map((s) => ({ value: s.id, label: s.id }))}
+            />
+          )}
+        </div>
         </div>
       </PageHeader>
       {error && (
@@ -413,6 +503,68 @@ export default function TwinView() {
           </div>
         </section>
         <div className="grid min-w-0 content-start gap-8">
+          {simulator && (
+            <Group title="Simulator">
+              <div className="grid gap-4 px-4 py-4">
+                <ChoiceSelect
+                  showLabel
+                  label="Fault"
+                  value={fault}
+                  onChange={setFault}
+                  options={FAULTS}
+                />
+                <div className="grid gap-1">
+                  <span className="px-1 text-[12px] text-muted-foreground">Severity</span>
+                  <Segmented
+                    label="Severity"
+                    value={severity}
+                    onChange={setSeverity}
+                    options={SEVERITIES}
+                  />
+                </div>
+                <div className="grid grid-cols-[1fr_auto] items-end gap-2">
+                  <ChoiceSelect
+                    showLabel
+                    label="Onset"
+                    value={onset}
+                    onChange={setOnset}
+                    options={ONSETS}
+                  />
+                  <Button
+                    variant="outline"
+                    className="h-8 rounded-lg"
+                    aria-label={`Seed ${seed}, pick another`}
+                    onClick={() => setSeed(1 + Math.floor(Math.random() * 9999))}
+                  >
+                    <Shuffle />
+                    <span className="tabular">Seed {seed}</span>
+                  </Button>
+                </div>
+                <Button
+                  className="rounded-full"
+                  disabled={running || !asset}
+                  onClick={() => void runSimulation(true)}
+                >
+                  <Play className="fill-current" />
+                  {running ? "Simulating…" : "Run simulation"}
+                </Button>
+                {sandbox && "fault" in sandbox && (
+                  <p className="text-[12px] leading-relaxed text-muted-foreground">
+                    {sandbox.fault === "none"
+                      ? `Showing a healthy run, seed ${sandbox.seed}.`
+                      : `Showing ${(
+                          SEVERITIES.find((x) => Number(x.value) === sandbox.severity)?.label ??
+                          `${Math.round(sandbox.severity * 100)}%`
+                        ).toLowerCase()} ${faultLabel(sandbox.fault).toLowerCase()} from ${timeLabel(
+                          sandbox.onset_minute,
+                        )}, seed ${sandbox.seed}.`}{" "}
+                    Simulated windows are not part of the 25 benchmark scenarios and are never
+                    sent to the agents.
+                  </p>
+                )}
+              </div>
+            </Group>
+          )}
           <Group title="Channels">
             <ul>
               {CHANNELS.map((c) => (
