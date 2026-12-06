@@ -178,3 +178,7 @@ A deterministic ticket-request step invokes a native approval-required SDK funct
 - A future Google ADK adapter can implement the same application protocol and reuse the tools, contracts, API and evaluator. V1 ships the OpenAI SDK adapter.
 
 See the [architecture notes](docs/architecture.md), [decision records](docs/adr), [implementation checklist](docs/implementation-plan.md), [design system](DESIGN.md) and [development commands](#development).
+
+## License
+
+ForgeMind is released under the [MIT License](LICENSE).
