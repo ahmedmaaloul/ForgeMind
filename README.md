@@ -117,7 +117,7 @@ The application controls parallelism, lifecycle and the refinement ceiling. Ever
 
 ## Development
 
-The backend uses Python 3.12+, uv, FastAPI, Pydantic v2, SQLAlchemy and SQLite. The frontend uses Next.js, TypeScript, Tailwind, shadcn/ui, React Flow, Recharts and three.js through React Three Fiber. Use Node 24 for the frontend. [PRODUCT.md](PRODUCT.md) records the product context and [DESIGN.md](DESIGN.md) records the design system.
+The backend uses Python 3.12+, uv, FastAPI, Pydantic v2, SQLAlchemy and SQLite. The frontend uses Next.js, TypeScript, Tailwind, shadcn/ui, React Flow, Recharts and three.js through React Three Fiber. Use Node 24 for the frontend. [DESIGN.md](DESIGN.md) records the design system.
 
 ```sh
 make setup             # install locked backend and frontend dependencies
@@ -177,4 +177,4 @@ A deterministic ticket-request step invokes a native approval-required SDK funct
 - Confidence is a qualitative assessment. Citation integrity, deterministic support checks and critic review cannot prove that every natural-language claim follows from the evidence.
 - A future Google ADK adapter can implement the same application protocol and reuse the tools, contracts, API and evaluator. V1 ships the OpenAI SDK adapter.
 
-See the [architecture notes](docs/architecture.md), [decision records](docs/adr), [implementation checklist](docs/implementation-plan.md), [design system](DESIGN.md) and [contributor commands](CLAUDE.md).
+See the [architecture notes](docs/architecture.md), [decision records](docs/adr), [implementation checklist](docs/implementation-plan.md), [design system](DESIGN.md) and [development commands](#development).
