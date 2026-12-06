@@ -1,0 +1,493 @@
+"use client";
+import dynamic from "next/dynamic";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { Pause, Play, RotateCcw, Tag as TagIcon } from "lucide-react";
+import { api, fmtUnit, type Asset, type Scenario, type Series } from "@/lib/api";
+import {
+  CHANNELS,
+  COMPONENTS,
+  baselineOf,
+  faultsOf,
+  familyOf,
+  gapsOf,
+  readingsAt,
+  timeLabel,
+  worstStates,
+  type Channel,
+  type Reading,
+} from "@/lib/twin";
+import { cn } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Slider } from "@/components/ui/slider";
+import {
+  ChoiceSelect,
+  Dot,
+  Group,
+  PageHeader,
+  Pill,
+  Segmented,
+  textTone,
+  type Tone,
+} from "@/components/common";
+import { FaultTimeline } from "@/components/timeline";
+
+// WebGL cannot render on the server, so the scene loads only in the browser.
+const TwinScene = dynamic(() => import("./scene"), {
+  ssr: false,
+  loading: () => <Skeleton className="size-full rounded-none bg-stage" />,
+});
+
+/** Samples per second of wall time at 1x: the 8-hour window plays in 12 s. */
+const SAMPLES_PER_SECOND = 4;
+const TICK_MS = 50;
+
+const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+
+const stateTone: Record<Reading["state"], Tone> = {
+  nominal: "ok",
+  elevated: "warn",
+  over_limit: "bad",
+  no_signal: "neutral",
+};
+
+function useThemeIsDark() {
+  const [dark, setDark] = useState(false);
+  useEffect(() => {
+    const root = document.documentElement;
+    const read = () => setDark(root.dataset.theme === "dark");
+    read();
+    const observer = new MutationObserver(read);
+    observer.observe(root, { attributes: true, attributeFilter: ["data-theme"] });
+    return () => observer.disconnect();
+  }, []);
+  return dark;
+}
+
+function useReducedMotion() {
+  const [reduced, setReduced] = useState(false);
+  useEffect(() => {
+    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const read = () => setReduced(mq.matches);
+    read();
+    mq.addEventListener("change", read);
+    return () => mq.removeEventListener("change", read);
+  }, []);
+  return reduced;
+}
+
+function ChannelRow({
+  reading,
+  component,
+  active,
+  onFocus,
+}: {
+  reading: Reading;
+  component: string;
+  active: boolean;
+  onFocus: () => void;
+}) {
+  const tone = stateTone[reading.state];
+  return (
+    <li className="relative after:absolute after:right-0 after:bottom-0 after:left-4 after:h-px after:bg-border last:after:hidden">
+      <button
+        type="button"
+        onClick={onFocus}
+        aria-pressed={active}
+        className={cn(
+          "flex w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-black/[0.03] dark:hover:bg-white/[0.04]",
+          active && "bg-accent",
+        )}
+      >
+        <span className="grid min-w-0 flex-1">
+          <span className="flex items-center gap-2 text-[15px] font-medium">
+            {cap(reading.channel)}
+            {tone !== "ok" && <Dot tone={tone} />}
+          </span>
+          <span className="truncate text-[13px] text-muted-foreground">{component}</span>
+        </span>
+        <span className="grid shrink-0 justify-items-end">
+          <span>
+            <b
+              className={cn(
+                "text-[22px] leading-none font-semibold tracking-[-0.02em] tabular",
+                tone === "bad" && textTone.bad,
+              )}
+            >
+              {reading.value == null ? "—" : fmtUnit(reading.value, reading.unit)}
+            </b>
+            <span className="ml-1 text-[13px] text-muted-foreground">{reading.unit}</span>
+          </span>
+          <span className="text-[12px] text-muted-foreground tabular">
+            Limit {fmtUnit(reading.limit, reading.unit)}
+          </span>
+        </span>
+      </button>
+    </li>
+  );
+}
+
+export default function TwinView() {
+  const params = useSearchParams(),
+    router = useRouter();
+  const [assets, setAssets] = useState<Asset[]>([]),
+    [scenarios, setScenarios] = useState<Scenario[]>([]),
+    [series, setSeries] = useState<Series | null>(null),
+    [t, setT] = useState(0),
+    [playing, setPlaying] = useState(false),
+    [speed, setSpeed] = useState("1"),
+    [focus, setFocus] = useState<Channel | null>(null),
+    [labels, setLabels] = useState(true),
+    [error, setError] = useState("");
+  const dark = useThemeIsDark(),
+    reducedMotion = useReducedMotion();
+
+  useEffect(() => {
+    Promise.all([api<Asset[]>("/equipment"), api<Scenario[]>("/scenarios")])
+      .then(([a, s]) => {
+        setAssets(a);
+        setScenarios(s);
+      })
+      .catch((e) => setError(e.message));
+  }, []);
+
+  const asset =
+    assets.find((a) => a.id === params.get("asset")) ||
+    assets.find((a) => a.severity === "critical") ||
+    assets[0];
+  const scenarioId =
+    scenarios.find(
+      (s) => s.id === params.get("scenario") && s.equipment_id === asset?.id,
+    )?.id || asset?.scenario_id;
+
+  useEffect(() => {
+    if (!asset || !scenarioId) return;
+    let active = true;
+    setSeries(null);
+    api<Series>(`/equipment/${asset.id}/sensors?scenario_id=${scenarioId}`)
+      .then((s) => {
+        if (!active) return;
+        setSeries(s);
+        // Open on the most telling moment: the end of the window.
+        setT(s.samples.length - 1);
+        setPlaying(false);
+        setFocus(null);
+      })
+      .catch((e) => setError(e.message));
+    return () => {
+      active = false;
+    };
+  }, [asset, scenarioId]);
+
+  const samples = useMemo(() => series?.samples ?? [], [series]);
+  const last = Math.max(0, samples.length - 1);
+
+  useEffect(() => {
+    if (!playing) return;
+    const id = setInterval(() => {
+      setT((old) => {
+        const next = old + (SAMPLES_PER_SECOND * Number(speed) * TICK_MS) / 1000;
+        if (next >= last) {
+          setPlaying(false);
+          return last;
+        }
+        return next;
+      });
+    }, TICK_MS);
+    return () => clearInterval(id);
+  }, [playing, speed, last]);
+
+  const baselines = useMemo(
+    () =>
+      Object.fromEntries(
+        CHANNELS.map((c) => [c, baselineOf(samples, c)]),
+      ) as Record<Channel, number | null>,
+    [samples],
+  );
+  const units = useMemo(() => series?.units ?? {}, [series]),
+    thresholds = useMemo(() => asset?.thresholds ?? {}, [asset]);
+  const minuteAt = (i: number) =>
+    (samples[Math.round(i)]?.minute as number | undefined) ?? i * 10;
+  const readings = useMemo(
+    () => readingsAt(samples, t, thresholds, units, baselines),
+    [samples, t, thresholds, units, baselines],
+  );
+  const worst = useMemo(
+    () => worstStates(samples, thresholds, baselines),
+    [samples, thresholds, baselines],
+  );
+  const faults = useMemo(
+    () => faultsOf(samples, thresholds, units),
+    [samples, thresholds, units],
+  );
+  const gaps = useMemo(() => gapsOf(samples), [samples]);
+  const family = asset ? familyOf(asset.id) : "motor";
+  const index = Math.round(t);
+  const minute = minuteAt(t);
+  const overLimit = CHANNELS.filter((c) => readings[c].state === "over_limit");
+
+  function select(nextAsset: string, nextScenario?: string) {
+    const q = new URLSearchParams({ asset: nextAsset });
+    if (nextScenario) q.set("scenario", nextScenario);
+    router.replace("/twin?" + q.toString(), { scroll: false });
+  }
+  function jump(i: number, channel?: Channel) {
+    setPlaying(false);
+    setT(Math.max(0, Math.min(last, i)));
+    if (channel) setFocus(channel);
+  }
+  const togglePlay = useCallback(() => setPlaying((p) => !p), []);
+  // Pressing play at the end of the window replays it from the start.
+  useEffect(() => {
+    if (playing) setT((old) => (old >= last ? 0 : old));
+  }, [playing, last]);
+
+  // Space plays and pauses; arrow keys step one sample, unless a control has focus.
+  useEffect(() => {
+    function onKey(e: KeyboardEvent) {
+      const el = e.target as HTMLElement;
+      if (el.closest("input, textarea, select, button, a, [role=slider], [role=combobox], [role=listbox]"))
+        return;
+      if (e.key === " ") {
+        e.preventDefault();
+        togglePlay();
+      } else if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
+        e.preventDefault();
+        setPlaying(false);
+        setT((old) =>
+          Math.max(0, Math.min(last, Math.round(old) + (e.key === "ArrowRight" ? 1 : -1))),
+        );
+      }
+    }
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [togglePlay, last]);
+
+  const description = asset
+    ? `3D model of ${asset.name} ${asset.id} at ${timeLabel(minute)} into scenario ${scenarioId}. ` +
+      (overLimit.length
+        ? `Above limit: ${overLimit.join(", ")}.`
+        : "All measured channels within limits.")
+    : "Loading equipment model";
+
+  return (
+    <>
+      <PageHeader
+        title={asset?.name ?? "Digital Twin"}
+        detail={asset ? `${asset.id} · ${asset.area} · ${scenarioId}` : "Loading…"}
+      >
+        <div className="grid w-full grid-cols-[1.4fr_1fr] gap-2 sm:flex sm:w-auto">
+          <ChoiceSelect
+            className="min-w-0 sm:w-48"
+            label="Equipment"
+            value={asset?.id ?? ""}
+            onChange={(v) => select(v)}
+            options={assets.map((a) => ({ value: a.id, label: a.name }))}
+          />
+          <ChoiceSelect
+            className="min-w-0 sm:w-32"
+            label="Operating window"
+            value={scenarioId ?? ""}
+            onChange={(v) => asset && select(asset.id, v)}
+            options={scenarios
+              .filter((s) => s.equipment_id === asset?.id)
+              .map((s) => ({ value: s.id, label: s.id }))}
+          />
+        </div>
+      </PageHeader>
+      {error && (
+        <p className="mb-5 text-destructive" role="alert">
+          {error}
+        </p>
+      )}
+      <div className="grid items-start gap-8 xl:grid-cols-[minmax(0,1fr)_340px]">
+        <section
+          aria-label="3D replay"
+          className="relative h-[clamp(340px,calc(100dvh-330px),760px)] overflow-hidden rounded-2xl bg-stage shadow-soft md:h-[clamp(380px,calc(100dvh-230px),540px)] xl:h-[clamp(380px,calc(100dvh-230px),760px)]"
+        >
+          <div role="img" aria-label={description} className="absolute inset-0">
+            {series && asset ? (
+              <TwinScene
+                family={family}
+                readings={readings}
+                focus={focus}
+                onFocus={setFocus}
+                reducedMotion={reducedMotion}
+                dark={dark}
+                showLabels={labels}
+              />
+            ) : (
+              <Skeleton className="size-full rounded-none bg-stage" />
+            )}
+          </div>
+          <div className="pointer-events-none absolute inset-x-4 top-4 flex items-start justify-between gap-3">
+            <span>
+              {overLimit.length > 0 && (
+                <Pill tone="bad" className="bg-danger-soft/90 backdrop-blur">
+                  {overLimit.length === 1
+                    ? `${cap(overLimit[0])} above limit`
+                    : `${overLimit.length} channels above limit`}
+                </Pill>
+              )}
+            </span>
+            <span className="pointer-events-auto flex gap-1.5">
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                aria-pressed={labels}
+                aria-label={labels ? "Hide labels" : "Show labels"}
+                onClick={() => setLabels(!labels)}
+                className="rounded-full bg-material backdrop-blur-xl hover:bg-material"
+              >
+                <TagIcon />
+              </Button>
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                aria-label="Reset camera"
+                onClick={() => setFocus(null)}
+                className="rounded-full bg-material backdrop-blur-xl hover:bg-material"
+              >
+                <RotateCcw />
+              </Button>
+            </span>
+          </div>
+          {/* Media controls float over the stage, so they never fall below the fold. */}
+          <div className="absolute inset-x-3 bottom-3 rounded-2xl bg-material px-4 pt-3 pb-3 shadow-[0_8px_32px_rgb(0_0_0/0.12)] ring-1 ring-black/5 backdrop-blur-2xl backdrop-saturate-150 sm:inset-x-auto sm:left-1/2 sm:w-[min(640px,calc(100%-32px))] sm:-translate-x-1/2 dark:ring-white/10">
+            <div className="flex items-center gap-3">
+              <button
+                type="button"
+                onClick={togglePlay}
+                disabled={!samples.length}
+                aria-label={playing ? "Pause replay" : "Play replay"}
+                className="grid size-10 shrink-0 place-items-center rounded-full bg-foreground text-background transition-transform active:scale-95 disabled:opacity-40"
+              >
+                {playing ? (
+                  <Pause className="size-4 fill-current" />
+                ) : (
+                  <Play className="ml-0.5 size-4 fill-current" />
+                )}
+              </button>
+              <span className="w-11 text-[13px] font-medium tabular">{timeLabel(minute)}</span>
+              <div className="grid min-w-0 flex-1 gap-1.5">
+                <Slider
+                  min={0}
+                  max={last}
+                  step={1}
+                  value={[t]}
+                  onValueChange={([v]) => jump(v)}
+                  className="[&_[data-slot=slider-range]]:bg-foreground [&_[data-slot=slider-thumb]]:size-3.5 [&_[data-slot=slider-thumb]]:border-0 [&_[data-slot=slider-thumb]]:shadow-[0_1px_4px_rgb(0_0_0/0.3)] [&_[data-slot=slider-track]]:h-1 [&_[data-slot=slider-track]]:bg-foreground/15"
+                  thumbProps={{
+                    "aria-label": "Timeline",
+                    "aria-valuetext": `Elapsed ${timeLabel(minute)}`,
+                  }}
+                />
+                <FaultTimeline
+                  states={worst}
+                  current={index}
+                  onSelect={(i) => jump(i)}
+                  label="Worst channel state per sample"
+                  className="mx-[7px]"
+                />
+              </div>
+              <span className="hidden w-11 text-right text-[13px] text-muted-foreground tabular lg:inline">
+                {timeLabel(minuteAt(last))}
+              </span>
+              <button
+                type="button"
+                aria-label={`Playback speed ${speed}×, tap to change`}
+                onClick={() => setSpeed(speed === "1" ? "2" : speed === "2" ? "0.5" : "1")}
+                className="h-7 shrink-0 rounded-full bg-secondary px-2.5 text-[13px] font-medium tabular lg:hidden"
+              >
+                {speed}×
+              </button>
+              <Segmented
+                label="Playback speed"
+                value={speed}
+                onChange={setSpeed}
+                options={["0.5", "1", "2"].map((s) => ({ value: s, label: `${s}×` }))}
+                className="hidden lg:flex"
+              />
+            </div>
+          </div>
+        </section>
+        <div className="grid min-w-0 content-start gap-8">
+          <Group title="Channels">
+            <ul>
+              {CHANNELS.map((c) => (
+                <ChannelRow
+                  key={c}
+                  reading={readings[c]}
+                  component={COMPONENTS[family][c]}
+                  active={focus === c}
+                  onFocus={() => setFocus(focus === c ? null : c)}
+                />
+              ))}
+            </ul>
+          </Group>
+          <Group title="Events">
+            <ul>
+              {faults.map((f) => (
+                <li
+                  key={f.channel}
+                  className="relative grid gap-1 px-4 py-3.5 after:absolute after:right-0 after:bottom-0 after:left-4 after:h-px after:bg-border last:after:hidden"
+                >
+                  <span className="flex items-center gap-2 text-[15px] font-medium">
+                    <Dot tone="bad" />
+                    {cap(f.channel)} exceeded {fmtUnit(f.limit, f.unit)} {f.unit}
+                  </span>
+                  <span className="text-[13px] leading-relaxed text-muted-foreground">
+                    {COMPONENTS[family][f.channel]}. Crossed at {timeLabel(minuteAt(f.onset))}, peaked at{" "}
+                    {fmtUnit(f.peak, f.unit)} {f.unit} at {timeLabel(minuteAt(f.peakIndex))}. {f.excursions} of{" "}
+                    {samples.length} readings over the limit.
+                  </span>
+                  <span className="mt-1 flex gap-4 text-[14px]">
+                    <button
+                      type="button"
+                      className="text-primary hover:underline"
+                      onClick={() => jump(f.onset, f.channel)}
+                    >
+                      Jump to crossing
+                    </button>
+                    <button
+                      type="button"
+                      className="text-primary hover:underline"
+                      onClick={() => jump(f.peakIndex, f.channel)}
+                    >
+                      Peak
+                    </button>
+                  </span>
+                </li>
+              ))}
+              {gaps.map((g) => (
+                <li
+                  key={g.channel}
+                  className="relative grid gap-1 px-4 py-3.5 after:absolute after:right-0 after:bottom-0 after:left-4 after:h-px after:bg-border last:after:hidden"
+                >
+                  <span className="flex items-center gap-2 text-[15px] font-medium">
+                    <Dot tone="neutral" />
+                    {cap(g.channel)} signal missing
+                  </span>
+                  <span className="text-[13px] text-muted-foreground">
+                    {g.missing} of {g.total} readings are absent, so the{" "}
+                    {COMPONENTS[family][g.channel].toLowerCase()} stays still.
+                  </span>
+                </li>
+              ))}
+              {series && !faults.length && !gaps.length && (
+                <li className="px-4 py-3.5 text-[14px] text-muted-foreground">
+                  Every channel stayed within its limit in this window.
+                </li>
+              )}
+            </ul>
+          </Group>
+          <p className="px-1 text-[12px] text-muted-foreground">
+            Measurements only. Diagnosis comes from an investigation. Press Space to play and the
+            arrow keys to step one reading.
+          </p>
+        </div>
+      </div>
+    </>
+  );
+}

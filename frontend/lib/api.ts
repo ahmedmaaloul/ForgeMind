@@ -114,3 +114,8 @@ export async function api<T>(path: string, init?: RequestInit): Promise<T> {
 export const human = (v: string) => v.replaceAll("_", " ");
 export const fmt = (v: number) =>
   new Intl.NumberFormat("en", { maximumFractionDigits: 2 }).format(v);
+/** One number format for readings and limits: grouped thousands, whole rpm, at most two decimals elsewhere. */
+export const fmtUnit = (v: number, unit?: string) =>
+  new Intl.NumberFormat("en", {
+    maximumFractionDigits: unit === "rpm" ? 0 : 2,
+  }).format(v);

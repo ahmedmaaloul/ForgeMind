@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useSearchParams, useRouter } from "next/navigation";
 import { Background, ReactFlow, Position, type Node } from "@xyflow/react";
-import { ArrowRight, Check } from "lucide-react";
+import { ArrowRight, Box, Check, ChevronRight, CircleCheck, CircleX } from "lucide-react";
 import {
   api,
   fmt,
@@ -13,8 +13,28 @@ import {
   type Claim,
   type Report,
 } from "@/lib/api";
-import { Empty, Pill, Select, Start } from "./common";
-import { Button } from "./ui/button";
+import { cn } from "@/lib/utils";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from "@/components/ui/collapsible";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import {
+  ChoiceSelect,
+  Dot,
+  Empty,
+  Group,
+  PageHeader,
+  Start,
+  StatusBadge,
+  type Tone,
+} from "./common";
 
 function Workflow({ run, events }: { run: Run; events: EventRow[] }) {
   const baseline = run.mode === "single_agent";
@@ -46,6 +66,8 @@ function Workflow({ run, events }: { run: Run; events: EventRow[] }) {
               agent_failed: "failed",
             }[e.kind] || "pending"
           : "pending";
+    const tone: Tone =
+      status === "completed" ? "ok" : status === "pending" ? "neutral" : "warn";
     return {
       id,
       position: { x, y },
@@ -53,24 +75,18 @@ function Workflow({ run, events }: { run: Run; events: EventRow[] }) {
       targetPosition: Position.Top,
       data: {
         label: (
-          <div className="flowLabel">
-            <strong>{id}</strong>
-            <small>
-              <i
-                className={
-                  "dot " +
-                  (status === "completed"
-                    ? "green"
-                    : status === "pending"
-                      ? "neutral"
-                      : "orange")
-                }
-              />
+          <div className="grid gap-0.5 text-left">
+            <strong className="text-[14px] font-semibold capitalize">{id}</strong>
+            <small className="flex items-center gap-1.5 text-[12px] text-muted-foreground">
+              <Dot tone={tone} />
               {status}
             </small>
           </div>
         ),
       },
+      // Known size up front, so fit-to-view frames the graph before nodes are measured.
+      width: 168,
+      height: 62,
       draggable: false,
     };
   });
@@ -84,7 +100,7 @@ function Workflow({ run, events }: { run: Run; events: EventRow[] }) {
         ["critic", "approval"],
       ];
   return (
-    <div className="flow">
+    <div className="h-[400px] border-b bg-background/60">
       <ReactFlow
         key={run.mode}
         nodes={nodes}
@@ -95,46 +111,92 @@ function Workflow({ run, events }: { run: Run; events: EventRow[] }) {
           type: "smoothstep",
         }))}
         fitView
-        fitViewOptions={{ padding: 0.15 }}
+        fitViewOptions={{ padding: "36px" }}
         nodesConnectable={false}
         panOnScroll={false}
         zoomOnScroll={false}
         proOptions={{ hideAttribution: true }}
       >
-        <Background gap={16} color="var(--line)" />
+        <Background gap={16} color="var(--border)" />
       </ReactFlow>
     </div>
   );
 }
 
-function Claims({ items }: { items: Claim[] }) {
+const row =
+  "relative px-5 py-3.5 after:absolute after:right-0 after:bottom-0 after:left-5 after:h-px after:bg-border last:after:hidden";
+const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
+
+function Claims({
+  items,
+  onCite,
+}: {
+  items: Claim[];
+  onCite?: (id: string) => void;
+}) {
   return items.length ? (
-    <ul className="claims">
+    <ul>
       {items.map((c, i) => (
-        <li key={i}>
-          {c.confidence && (
-            <b className="confidence">{c.confidence} confidence</b>
+        <li key={i} className={cn(row, "grid gap-2")}>
+          <p className="text-[15px] leading-relaxed">{c.text}</p>
+          {(c.confidence || c.evidence_ids.length > 0) && (
+            <div className="flex flex-wrap items-center gap-1.5">
+              {c.confidence && (
+                <span className="mr-1 text-[13px] text-muted-foreground">
+                  {cap(c.confidence)} confidence
+                </span>
+              )}
+              {c.evidence_ids.map((id) => (
+                <Badge key={id} variant="outline" asChild>
+                  <a
+                    href={"#ev-" + id}
+                    onClick={() => onCite?.(id)}
+                    className="rounded-full border-0 bg-secondary px-2.5 font-normal text-muted-foreground hover:text-primary"
+                  >
+                    {id.split("/").at(-1)?.replaceAll("_", " ")}
+                  </a>
+                </Badge>
+              ))}
+            </div>
           )}
-          <div>{c.text}</div>
-          <div className="refs">
-            {c.evidence_ids.map((id) => (
-              <a
-                key={id}
-                href={"#ev-" + id}
-                onClick={() => {
-                  const el = document.getElementById("ev-" + id);
-                  if (el instanceof HTMLDetailsElement) el.open = true;
-                }}
-              >
-                {id.split("/").at(-1)?.replaceAll("_", " ")}
-              </a>
-            ))}
-          </div>
         </li>
       ))}
     </ul>
   ) : (
-    <p className="muted">None recorded.</p>
+    <p className="px-5 py-3.5 text-[15px] text-muted-foreground">None recorded.</p>
+  );
+}
+
+function Fold({
+  title,
+  open,
+  onOpenChange,
+  children,
+  id,
+  meta,
+}: {
+  title: React.ReactNode;
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
+  children: React.ReactNode;
+  id?: string;
+  meta?: React.ReactNode;
+}) {
+  return (
+    <Collapsible
+      id={id}
+      open={open}
+      onOpenChange={onOpenChange}
+      className="relative scroll-mt-24 after:absolute after:right-0 after:bottom-0 after:left-5 after:h-px after:bg-border last:after:hidden"
+    >
+      <CollapsibleTrigger className="group flex w-full items-center gap-2 px-5 py-3.5 text-left text-[15px] hover:bg-black/[0.03] dark:hover:bg-white/[0.04]">
+        <ChevronRight className="size-4 shrink-0 text-muted-foreground transition-transform group-data-[state=open]:rotate-90" />
+        <span className="min-w-0 flex-1">{title}</span>
+        {meta}
+      </CollapsibleTrigger>
+      <CollapsibleContent className="pb-3">{children}</CollapsibleContent>
+    </Collapsible>
   );
 }
 
@@ -149,7 +211,16 @@ function ReportBody({
 }) {
   const [reason, setReason] = useState(""),
     [busy, setBusy] = useState(false),
-    [error, setError] = useState("");
+    [error, setError] = useState(""),
+    [openEvidence, setOpenEvidence] = useState<Set<string>>(new Set());
+  const toggleEvidence = (id: string, open: boolean) =>
+    setOpenEvidence((old) => {
+      const next = new Set(old);
+      if (open) next.add(id);
+      else next.delete(id);
+      return next;
+    });
+  const cite = (id: string) => toggleEvidence(id, true);
   async function decide(decision: string, note = reason) {
     setBusy(true);
     setError("");
@@ -166,46 +237,55 @@ function ReportBody({
       setBusy(false);
     }
   }
+  const missing = [
+    ...new Set([...r.missing_information, ...r.critic_verdict.missing_evidence]),
+  ];
   return (
-    <>
-      <div className="panel section">
-        <div className="row">
-          <h2>{run.incident.equipment_id}</h2>
-          <Pill value={r.severity} />
+    <div className="grid max-w-3xl gap-8">
+      <Group>
+        <div className="grid gap-3 px-5 py-4">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+            <h2 className="text-[20px] font-semibold tracking-[-0.015em]">
+              {run.incident.equipment_id}
+            </h2>
+            <span className="text-[13px] text-muted-foreground">
+              Assessed severity: {human(r.severity)}
+            </span>
+            <Link
+              href={`/twin?asset=${run.incident.equipment_id}&scenario=${run.incident.scenario_id}`}
+              className="ml-auto inline-flex items-center gap-1 text-[14px] text-primary hover:underline"
+            >
+              <Box className="size-4" />
+              View in 3D
+            </Link>
+          </div>
+          <p className="text-[15px] leading-relaxed">{r.incident_summary}</p>
         </div>
-        <p>{r.incident_summary}</p>
-      </div>
-      <div className="detailGrid">
-        {(
-          [
-            ["Ranked hypotheses", r.ranked_hypotheses],
-            ["Observed anomalies", r.observed_anomalies],
-            ["Confidence assessment", [r.confidence_assessment]],
-            ["Contradictory evidence", r.contradictory_evidence],
-          ] as [string, Claim[]][]
-        ).map(([title, claims]) => (
-          <section key={title} className="panel section">
-            <h2>{title}</h2>
-            <Claims items={claims} />
-          </section>
-        ))}
-      </div>
-      <section className="panel section">
-        <div className="row">
-          <h2>Critic review</h2>
-          <Pill value={r.critic_verdict.verdict} />
+      </Group>
+      {(
+        [
+          ["Ranked hypotheses", r.ranked_hypotheses],
+          ["Observed anomalies", r.observed_anomalies],
+          ["Confidence assessment", [r.confidence_assessment]],
+          ["Contradictory evidence", r.contradictory_evidence],
+        ] as [string, Claim[]][]
+      ).map(([title, claims]) => (
+        <Group key={title} title={title}>
+          <Claims items={claims} onCite={cite} />
+        </Group>
+      ))}
+      <Group
+        title="Critic review"
+        action={<StatusBadge value={r.critic_verdict.verdict} />}
+      >
+        <div className={cn(row, "grid gap-1")}>
+          <p className="text-[13px] text-muted-foreground">Missing information</p>
+          <p className="text-[15px]">{missing.join(" ") || "None recorded."}</p>
         </div>
-        <h3>Missing information</h3>
-        <p>
-          {[
-            ...new Set([
-              ...r.missing_information,
-              ...r.critic_verdict.missing_evidence,
-            ]),
-          ].join(" ") || "None recorded."}
-        </p>
         {r.critic_verdict.revision_instructions.map((v, i) => (
-          <p key={i}>{v}</p>
+          <p key={i} className={cn(row, "text-[15px]")}>
+            {v}
+          </p>
         ))}
         {(
           [
@@ -215,75 +295,119 @@ function ReportBody({
             "alternative_hypotheses",
           ] as const
         ).map((key) => (
-          <details key={key}>
-            <summary>
-              {human(key)} ({r.critic_verdict[key].length})
-            </summary>
-            <Claims items={r.critic_verdict[key]} />
-          </details>
-        ))}
-      </section>
-      <section className="panel section">
-        <div className="row">
-          <h2>Maintenance review</h2>
-          <Pill value={r.approval_status} />
-        </div>
-        <Claims items={r.recommended_actions} />
-        {run.status === "waiting_for_approval" && run.decision && (
-          <Button
-            disabled={busy}
-            onClick={() =>
-              run.decision && decide(run.decision.decision, run.decision.reason)
+          <Fold
+            key={key}
+            title={cap(human(key))}
+            meta={
+              <span className="text-[14px] text-muted-foreground tabular">
+                {r.critic_verdict[key].length}
+              </span>
             }
           >
-            Retry recorded decision
-          </Button>
-        )}
-        {run.status === "waiting_for_approval" && !run.decision && (
-          <div className="approval">
-            <label>
-              Review note <small>(required for rejection)</small>
-              <input
-                value={reason}
-                onChange={(e) => setReason(e.target.value)}
-                maxLength={500}
-              />
-            </label>
-            <div className="row">
-              <Button disabled={busy} onClick={() => decide("approved")}>
-                <Check size={15} />
-                Approve ticket
-              </Button>
-              <Button
-                variant="outline"
-                disabled={busy || !reason.trim()}
-                onClick={() => decide("rejected")}
-              >
-                Reject
-              </Button>
-            </div>
-          </div>
-        )}
-        {run.decision && (
-          <p>
-            Decision recorded · {run.decision.decision} {run.decision.reason}
-          </p>
-        )}
-        {run.ticket_id && <p className="mono">{run.ticket_id}</p>}
-        {error && <p role="alert">{error}</p>}
-      </section>
-      <section className="panel section">
-        <h2>Evidence register</h2>
-        {r.supporting_evidence.map((e) => (
-          <details key={e.id} id={"ev-" + e.id}>
-            <summary>
-              {e.summary} <small>{e.id}</small>
-            </summary>
-            <pre>{JSON.stringify(e.values, null, 2)}</pre>
-          </details>
+            <Claims items={r.critic_verdict[key]} onCite={cite} />
+          </Fold>
         ))}
-      </section>
-    </>
+      </Group>
+      <Group
+        title="Maintenance review"
+        action={<StatusBadge value={r.approval_status} />}
+      >
+        <Claims items={r.recommended_actions} onCite={cite} />
+        <div className="grid gap-4 px-5 pt-1 pb-5 empty:hidden">
+          {run.status === "waiting_for_approval" && run.decision && (
+            <Button
+              className="w-fit rounded-full px-5"
+              disabled={busy}
+              onClick={() =>
+                run.decision && decide(run.decision.decision, run.decision.reason)
+              }
+            >
+              Retry recorded decision
+            </Button>
+          )}
+          {run.status === "waiting_for_approval" && !run.decision && (
+            <div className="grid gap-3 rounded-xl bg-muted p-4">
+              <p className="flex items-center gap-2 text-[15px] font-medium">
+                <Dot tone="warn" />
+                Inspection awaiting your decision
+              </p>
+              <div className="grid gap-1.5">
+                <Label htmlFor="review-note" className="text-[13px] font-normal text-muted-foreground">
+                  Review note (required to reject)
+                </Label>
+                <Input
+                  id="review-note"
+                  value={reason}
+                  onChange={(e) => setReason(e.target.value)}
+                  maxLength={500}
+                  className="rounded-lg border-0 bg-card shadow-[0_0_0_1px_var(--border)]"
+                />
+              </div>
+              <div className="flex flex-wrap gap-2">
+                <Button className="rounded-full px-5" disabled={busy} onClick={() => decide("approved")}>
+                  <Check />
+                  Approve ticket
+                </Button>
+                <Button
+                  variant="outline"
+                  className="rounded-full px-5"
+                  disabled={busy || !reason.trim()}
+                  onClick={() => decide("rejected")}
+                >
+                  Reject
+                </Button>
+              </div>
+            </div>
+          )}
+          {run.decision && (
+            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+              {run.decision.decision === "approved" ? (
+                <CircleCheck className="size-5 text-success" />
+              ) : (
+                <CircleX className="size-5 text-danger" />
+              )}
+              <span className="text-[15px] font-medium">
+                {run.decision.decision === "approved" ? "Approved" : "Rejected"}
+              </span>
+              {run.ticket_id && (
+                <p className="font-mono text-[13px] text-muted-foreground">{run.ticket_id}</p>
+              )}
+              {run.decision.reason && (
+                <p className="basis-full text-[14px] text-muted-foreground">{run.decision.reason}</p>
+              )}
+            </div>
+          )}
+          {error && (
+            <Alert variant="destructive">
+              <AlertDescription role="alert">{error}</AlertDescription>
+            </Alert>
+          )}
+        </div>
+      </Group>
+      <Group title="Evidence register">
+        {r.supporting_evidence.map((e) => (
+          <Fold
+            key={e.id}
+            id={"ev-" + e.id}
+            open={openEvidence.has(e.id)}
+            onOpenChange={(o) => toggleEvidence(e.id, o)}
+            title={
+              <span className="grid gap-0.5">
+                {e.summary}
+                {/* Evidence IDs are cited by readers, so they wrap rather than truncate. */}
+                <span className="font-mono text-[12px] break-all text-muted-foreground">
+                  {e.id}
+                </span>
+              </span>
+            }
+          >
+            <pre className="mx-5 overflow-auto rounded-lg bg-muted p-3 font-mono text-xs">
+              {JSON.stringify(e.values, null, 2)}
+            </pre>
+          </Fold>
+        ))}
+      </Group>
+    </div>
   );
 }
 
@@ -357,114 +481,117 @@ export default function RunView({ reports = false }: { reports?: boolean }) {
   }, [key, reports]);
   return (
     <>
-      <div className="pageHead">
-        <div>
-          <h1>{reports ? "Diagnostic reports" : "Live investigation"}</h1>
-          <p>
-            {reports
-              ? "Inspect the evidence and review proposed maintenance actions."
-              : "Follow agent execution, tool calls and evidence collection."}
-          </p>
-        </div>
+      <PageHeader
+        title={reports ? "Diagnostic reports" : "Live investigation"}
+        detail={
+          reports
+            ? "Inspect the evidence and review proposed maintenance actions."
+            : "Follow agent execution, tool calls and evidence collection."
+        }
+      >
         <Start />
-      </div>
+      </PageHeader>
       {error && (
-        <div className="error" role="alert">
-          {error}
-        </div>
+        <Alert variant="destructive" className="mb-5">
+          <AlertDescription role="alert">{error}</AlertDescription>
+        </Alert>
       )}
       {run ? (
         <>
-          <div className="runBar">
-            <Select
+          <div className="mb-8 flex flex-wrap items-center gap-x-4 gap-y-2">
+            <ChoiceSelect
+              className="w-full sm:w-80"
               label="Investigation"
               value={run.id}
-              onChange={(e) =>
-                router.push(
-                  (reports ? "/reports" : "/investigations") +
-                    "?id=" +
-                    e.target.value,
-                )
+              onChange={(v) =>
+                router.push((reports ? "/reports" : "/investigations") + "?id=" + v)
               }
-            >
-              {runs.map((x) => (
-                <option key={x.id} value={x.id}>
-                  {x.incident.scenario_id} · {x.incident.equipment_id} ·{" "}
-                  {x.id.slice(0, 8)}
-                </option>
-              ))}
-            </Select>
-            <Pill value={run.status} />
-            <span className="mono">
-              {run.mock ? "Mock engine" : run.model} · {human(run.mode)}
+              options={runs.map((x) => ({
+                value: x.id,
+                label: `${x.incident.scenario_id} · ${x.incident.equipment_id} · ${runTime(x)}`,
+              }))}
+            />
+            <StatusBadge value={run.status} />
+            <span className="text-[13px] text-muted-foreground">
+              {run.mock ? "Offline engine" : run.model} · {cap(human(run.mode))}
             </span>
           </div>
           {reports && run.report ? (
             <ReportBody report={run.report} run={run} refresh={refresh} />
           ) : (
-            <>
-              <section className="panel">
-                <div className="panelHead">
-                  <div>
-                    <h2>Execution topology</h2>
-                  </div>
-                  {run.report && (
-                    <Link className="textLink" href={"/reports?id=" + run.id}>
-                      View report <ArrowRight size={15} />
+            <div className="grid max-w-4xl gap-8">
+              <Group
+                title="Execution topology"
+                action={
+                  run.report && (
+                    <Link href={"/reports?id=" + run.id} className="inline-flex items-center gap-1 text-[14px] text-primary hover:underline">
+                      View report <ArrowRight className="size-4" />
                     </Link>
-                  )}
-                </div>
+                  )
+                }
+              >
                 <Workflow run={run} events={events} />
-                <div className="flowFoot">
-                  <span>{fmt(run.metrics.latency_ms)} ms execution</span>
-                  <span>{run.metrics.tool_calls} tool calls</span>
-                  <span>{run.metrics.refinements} refinements</span>
-                </div>
-              </section>
-              {run.error && <p role="alert">{run.error}</p>}
-              <div className="detailGrid">
-                <section className="panel section">
-                  <h2>Agent findings</h2>
-                  {Object.entries(run.findings).map(([r, c]) => (
-                    <div key={r}>
-                      <h3>
-                        {r} · {fmt(run.metrics.agent_latency_ms[r] || 0)} ms
-                      </h3>
-                      <ul>
-                        {c.map((f, i) => (
-                          <li key={i}>{f.text}</li>
-                        ))}
-                      </ul>
-                    </div>
-                  ))}
-                  {!Object.keys(run.findings).length && (
-                    <p className="muted">No specialist findings recorded.</p>
-                  )}
-                </section>
-                <section className="panel section">
-                  <h2>Execution events</h2>
-                  <div className="eventList">
+                <p className="flex flex-wrap gap-x-5 gap-y-1 px-5 py-3 text-[13px] text-muted-foreground tabular">
+                  <span>{fmt(run.metrics.latency_ms)} ms</span>
+                  <span>{plural(run.metrics.tool_calls, "tool call")}</span>
+                  <span>{plural(run.metrics.refinements, "refinement")}</span>
+                </p>
+              </Group>
+              {run.error && (
+                <Alert variant="destructive">
+                  <AlertDescription role="alert">{run.error}</AlertDescription>
+                </Alert>
+              )}
+              <Group title="Agent findings">
+                {Object.entries(run.findings).map(([r, c]) => (
+                  <div key={r} className={cn(row, "grid gap-1.5")}>
+                    <h3 className="flex items-baseline justify-between gap-3 text-[15px] font-semibold">
+                      {cap(r)}
+                      <span className="text-[13px] font-normal text-muted-foreground tabular">
+                        {fmt(run.metrics.agent_latency_ms[r] || 0)} ms
+                      </span>
+                    </h3>
+                    <ul className="grid list-disc gap-1 pl-5 text-[15px] text-muted-foreground">
+                      {c.map((f, i) => (
+                        <li key={i}>{f.text}</li>
+                      ))}
+                    </ul>
+                  </div>
+                ))}
+                {!Object.keys(run.findings).length && (
+                  <p className="px-5 py-3.5 text-[15px] text-muted-foreground">
+                    No specialist findings recorded yet.
+                  </p>
+                )}
+              </Group>
+              <Group title="Execution events">
+                <ScrollArea className="h-[420px]">
+                  <ol>
                     {events
                       .slice()
                       .reverse()
                       .map((e) => (
-                        <div key={e.sequence}>
-                          <small>{e.timestamp.slice(11, 23)} UTC</small>
-                          <strong>{human(e.kind)}</strong>
-                          <span>
+                        <li key={e.sequence} className={cn(row, "grid gap-0.5 py-3")}>
+                          <span className="flex items-baseline justify-between gap-3">
+                            <strong className="text-[15px] font-medium">{cap(human(e.kind))}</strong>
+                            <small className="text-[12px] text-muted-foreground tabular">
+                              {e.timestamp.slice(11, 19)} UTC
+                            </small>
+                          </span>
+                          <span className="text-[14px] text-muted-foreground">
                             {e.actor}
                             {e.detail ? " · " + e.detail : ""}
                           </span>
-                        </div>
+                        </li>
                       ))}
-                  </div>
-                </section>
-              </div>
-            </>
+                  </ol>
+                </ScrollArea>
+              </Group>
+            </div>
           )}
         </>
       ) : (
-        <section className="panel">
+        <Group>
           <Empty
             title={
               loaded
@@ -479,8 +606,18 @@ export default function RunView({ reports = false }: { reports?: boolean }) {
                 : "Choose a simulated incident to begin collecting evidence."
             }
           />
-        </section>
+        </Group>
       )}
     </>
   );
+}
+
+/** Start time in the operator's locale, so repeated runs of one scenario stay distinguishable. */
+export function runTime(r: Run) {
+  return new Date(r.started_at).toLocaleString(undefined, {
+    month: "short",
+    day: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
 }

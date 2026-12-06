@@ -11,7 +11,8 @@ test("review and approve an offline investigation", async ({
   ).toBe(true);
   await page.goto("/");
   await page.getByRole("button", { name: "New investigation" }).click();
-  await page.getByLabel("Operating window").selectOption("SC-001");
+  await page.getByLabel("Operating window").click();
+  await page.getByRole("option", { name: /^SC-001 / }).click();
   await page.getByRole("button", { name: "Start investigation" }).click();
   await page.getByRole("link", { name: "View report" }).click();
   await expect(
@@ -21,8 +22,22 @@ test("review and approve an offline investigation", async ({
   await expect(page.getByText(/^SIM-[a-f0-9]+$/)).toBeVisible();
   await page.getByRole("link", { name: "Benchmarks" }).click();
   await expect(
-    page.getByRole("heading", { name: "Mode comparison" }),
+    page.getByRole("heading", { name: "All metrics" }),
   ).toBeVisible();
+});
+
+test("replay a pressure excursion on the digital twin", async ({ page }) => {
+  await page.goto("/twin?asset=CMP-303&scenario=SC-008");
+  await expect(page.locator("canvas")).toBeVisible();
+  await expect(page.getByText("Pressure exceeded 8.48 bar")).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Focus Receiver tank" }),
+  ).toBeVisible();
+  const timeline = page.getByRole("slider", { name: "Timeline" });
+  await page.getByRole("button", { name: "Jump to crossing" }).click();
+  await expect(timeline).not.toHaveAttribute("aria-valuetext", "Elapsed 07:50");
+  await page.getByRole("button", { name: "Play replay" }).click();
+  await expect(page.getByRole("button", { name: "Pause replay" })).toBeVisible();
 });
 
 test("inspect measurements and navigate at phone width", async ({ page }) => {
@@ -37,8 +52,7 @@ test("inspect measurements and navigate at phone width", async ({ page }) => {
   ).toBeLessThanOrEqual(390);
   await page.getByRole("button", { name: "Toggle color theme" }).click();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
-  await page.getByRole("button", { name: "Toggle navigation" }).click();
-  await page.getByRole("link", { name: "Diagnostic reports" }).click();
+  await page.getByRole("link", { name: "Reports", exact: true }).click();
   await expect(
     page.getByRole("heading", { name: "Diagnostic reports", exact: true }),
   ).toBeVisible();

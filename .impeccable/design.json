@@ -1,0 +1,661 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-06T00:00:00Z",
+  "title": "Design System: ForgeMind",
+  "extensions": {
+    "colorMeta": {
+      "aqua-splash": {
+        "role": "primary",
+        "displayName": "Aqua Splash",
+        "dark": "#85ced1",
+        "canonical": "oklch(80.5% 0.073 199.1)",
+        "tonalRamp": [
+          "#001012",
+          "#002e31",
+          "#004b4e",
+          "#1b6a6d",
+          "#418b8e",
+          "#64adb0",
+          "#8ad3d6",
+          "#cdf8fa"
+        ]
+      },
+      "deep-aqua": {
+        "role": "primary",
+        "displayName": "Deep Aqua",
+        "dark": "#85ced1",
+        "canonical": "oklch(52.9% 0.088 204.1)",
+        "tonalRamp": [
+          "#001015",
+          "#002e37",
+          "#004c55",
+          "#006b74",
+          "#2a8c95",
+          "#52aeb8",
+          "#7ad5de",
+          "#c6faff"
+        ]
+      },
+      "signal-teal": {
+        "role": "secondary",
+        "displayName": "Signal Teal",
+        "dark": "#1a9fb3",
+        "canonical": "oklch(64.6% 0.108 211.1)",
+        "tonalRamp": [
+          "#00111a",
+          "#002e41",
+          "#004d60",
+          "#006c80",
+          "#008ea1",
+          "#36b0c4",
+          "#64d7ec",
+          "#bcfbff"
+        ],
+        "note": "Same value in both themes; validated for chroma and contrast on both grounds."
+      },
+      "ground": {
+        "role": "neutral",
+        "displayName": "Ground",
+        "dark": "#000000",
+        "canonical": "oklch(97.1% 0.003 286.4)",
+        "tonalRamp": [
+          "#0b0b0c",
+          "#242425",
+          "#3f3f41",
+          "#5d5d5f",
+          "#7d7d7f",
+          "#9e9ea0",
+          "#c4c4c6",
+          "#eeeeef"
+        ]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Ink",
+        "dark": "#f5f5f7",
+        "canonical": "oklch(23.2% 0.004 286.1)",
+        "tonalRamp": [
+          "#0b0b0c",
+          "#242426",
+          "#3f3f42",
+          "#5d5d60",
+          "#7d7d7f",
+          "#9e9ea1",
+          "#c4c4c6",
+          "#eeeef0"
+        ]
+      },
+      "secondary-ink": {
+        "role": "neutral",
+        "displayName": "Secondary Ink",
+        "dark": "#98989d",
+        "canonical": "oklch(54.0% 0.008 286.1)",
+        "tonalRamp": [
+          "#0b0b0d",
+          "#242428",
+          "#3f3f44",
+          "#5d5d62",
+          "#7d7d82",
+          "#9e9ea3",
+          "#c3c3c9",
+          "#eeeef1"
+        ]
+      },
+      "container": {
+        "role": "neutral",
+        "displayName": "Container",
+        "dark": "#1c1c1e",
+        "canonical": "oklch(100.0% 0.000 89.9)",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#242424",
+          "#404040",
+          "#5d5d5d",
+          "#7d7d7d",
+          "#9e9e9e",
+          "#c4c4c4",
+          "#eeeeee"
+        ]
+      },
+      "fill-secondary": {
+        "role": "neutral",
+        "displayName": "Secondary Fill",
+        "dark": "#2c2c2e",
+        "canonical": "oklch(93.2% 0.007 286.3)",
+        "tonalRamp": [
+          "#0b0b0d",
+          "#242427",
+          "#3f3f43",
+          "#5d5d61",
+          "#7d7d81",
+          "#9e9ea2",
+          "#c3c3c8",
+          "#eeeef1"
+        ]
+      },
+      "fill-muted": {
+        "role": "neutral",
+        "displayName": "Muted Fill",
+        "dark": "#232325",
+        "canonical": "oklch(95.6% 0.004 286.3)",
+        "tonalRamp": [
+          "#0b0b0c",
+          "#242426",
+          "#3f3f42",
+          "#5d5d60",
+          "#7d7d7f",
+          "#9e9ea1",
+          "#c4c4c7",
+          "#eeeef0"
+        ]
+      },
+      "aqua-wash": {
+        "role": "neutral",
+        "displayName": "Aqua Wash",
+        "dark": "#1f2b2c",
+        "canonical": "oklch(97.0% 0.010 204.9)",
+        "tonalRamp": [
+          "#080c0c",
+          "#1f2526",
+          "#3a4142",
+          "#585f60",
+          "#777f80",
+          "#98a0a1",
+          "#bdc6c7",
+          "#eaf0f0"
+        ]
+      },
+      "hairline": {
+        "role": "neutral",
+        "displayName": "Hairline",
+        "dark": "rgb(255 255 255 / 0.1)"
+      },
+      "control-stroke": {
+        "role": "neutral",
+        "displayName": "Control Stroke",
+        "dark": "#3a3a3c",
+        "canonical": "oklch(86.5% 0.007 286.3)",
+        "tonalRamp": [
+          "#0b0b0d",
+          "#242427",
+          "#3f3f43",
+          "#5d5d61",
+          "#7d7d81",
+          "#9e9ea3",
+          "#c3c3c8",
+          "#eeeef1"
+        ]
+      },
+      "focus-ring": {
+        "role": "primary",
+        "displayName": "Focus Ring",
+        "dark": "rgb(133 206 209 / 0.5)"
+      },
+      "source-list": {
+        "role": "neutral",
+        "displayName": "Source List",
+        "dark": "#161618",
+        "canonical": "oklch(94.4% 0.005 286.3)",
+        "tonalRamp": [
+          "#0b0b0c",
+          "#242427",
+          "#3f3f42",
+          "#5d5d61",
+          "#7d7d80",
+          "#9e9ea2",
+          "#c4c4c7",
+          "#eeeef0"
+        ]
+      },
+      "source-list-selection": {
+        "role": "neutral",
+        "displayName": "Source List Selection",
+        "dark": "#1f3233",
+        "canonical": "oklch(93.8% 0.021 200.4)",
+        "tonalRamp": [
+          "#050d0d",
+          "#182728",
+          "#334344",
+          "#506162",
+          "#6f8182",
+          "#90a3a4",
+          "#b5c9c9",
+          "#e5f1f2"
+        ]
+      },
+      "stage": {
+        "role": "neutral",
+        "displayName": "Stage",
+        "dark": "#161618",
+        "canonical": "oklch(94.8% 0.005 258.3)",
+        "tonalRamp": [
+          "#0a0b0c",
+          "#232426",
+          "#3e4042",
+          "#5c5e60",
+          "#7c7d80",
+          "#9d9ea1",
+          "#c2c4c7",
+          "#edeef0"
+        ]
+      },
+      "material": {
+        "role": "neutral",
+        "displayName": "Material",
+        "dark": "rgb(28 28 30 / 0.72)",
+        "note": "Always paired with backdrop-filter: blur(24px) saturate(150%)."
+      },
+      "status-red": {
+        "role": "status",
+        "displayName": "System Red",
+        "dark": "#ff453a",
+        "canonical": "oklch(65.4% 0.232 28.7)",
+        "tonalRamp": [
+          "#320000",
+          "#6e0000",
+          "#960000",
+          "#bf0000",
+          "#e71916",
+          "#ff4e40",
+          "#ff7a67",
+          "#ffdcd1"
+        ]
+      },
+      "status-red-text": {
+        "role": "status",
+        "displayName": "Red Text",
+        "dark": "#ff6961",
+        "canonical": "oklch(55.3% 0.225 27.3)",
+        "tonalRamp": [
+          "#310000",
+          "#6d0000",
+          "#940000",
+          "#bc0000",
+          "#e52124",
+          "#ff5149",
+          "#ff7c6e",
+          "#ffdbd2"
+        ]
+      },
+      "status-red-soft": {
+        "role": "status",
+        "displayName": "Red Soft",
+        "dark": "#3a1513",
+        "canonical": "oklch(96.7% 0.016 22.1)",
+        "tonalRamp": [
+          "#0f0a09",
+          "#2c2120",
+          "#483c3c",
+          "#675a59",
+          "#877a79",
+          "#a89b9a",
+          "#cfc0bf",
+          "#f5eceb"
+        ]
+      },
+      "status-orange": {
+        "role": "status",
+        "displayName": "System Orange",
+        "dark": "#ff9f0a",
+        "canonical": "oklch(76.5% 0.175 62.6)",
+        "tonalRamp": [
+          "#250000",
+          "#560000",
+          "#7a1400",
+          "#9e3b00",
+          "#c35e00",
+          "#e88000",
+          "#ffa72d",
+          "#ffe4b9"
+        ]
+      },
+      "status-orange-text": {
+        "role": "status",
+        "displayName": "Orange Text",
+        "dark": "#ffb340",
+        "canonical": "oklch(54.7% 0.147 48.9)",
+        "tonalRamp": [
+          "#240000",
+          "#540000",
+          "#781700",
+          "#9c3b00",
+          "#c05d1a",
+          "#e67f43",
+          "#ffa56a",
+          "#ffe0c1"
+        ]
+      },
+      "status-orange-soft": {
+        "role": "status",
+        "displayName": "Orange Soft",
+        "dark": "#33240b",
+        "canonical": "oklch(97.4% 0.023 78.2)",
+        "tonalRamp": [
+          "#0e0a05",
+          "#2a2318",
+          "#463e32",
+          "#655c50",
+          "#857c6f",
+          "#a69d8f",
+          "#ccc3b4",
+          "#f4eee5"
+        ]
+      },
+      "status-green": {
+        "role": "status",
+        "displayName": "System Green",
+        "dark": "#30d158",
+        "canonical": "oklch(73.0% 0.194 147.4)",
+        "tonalRamp": [
+          "#001500",
+          "#003700",
+          "#005600",
+          "#007700",
+          "#009a2b",
+          "#24bd4f",
+          "#59e576",
+          "#ccfed1"
+        ]
+      },
+      "status-green-text": {
+        "role": "status",
+        "displayName": "Green Text",
+        "dark": "#30d158",
+        "canonical": "oklch(55.8% 0.146 147.5)",
+        "tonalRamp": [
+          "#001300",
+          "#003300",
+          "#005200",
+          "#007225",
+          "#309446",
+          "#56b667",
+          "#7ede8c",
+          "#ccfed1"
+        ]
+      },
+      "status-green-soft": {
+        "role": "status",
+        "displayName": "Green Soft",
+        "dark": "#11301a",
+        "canonical": "oklch(97.3% 0.018 155.8)",
+        "tonalRamp": [
+          "#080d09",
+          "#1d2720",
+          "#38433c",
+          "#566159",
+          "#758179",
+          "#96a29a",
+          "#bbc8bf",
+          "#e9f1eb"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "large-title": {
+        "displayName": "Large Title",
+        "purpose": "One per page in the page header."
+      },
+      "readout": {
+        "displayName": "Readout",
+        "purpose": "Hero current reading; tabular because it changes in place."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Hero asset name, report and dialog titles (20-22px)."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Group and card headings set above containers."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Rows, prose and report text."
+      },
+      "callout": {
+        "displayName": "Callout",
+        "purpose": "Controls, sidebar items, links, secondary row text."
+      },
+      "footnote": {
+        "displayName": "Footnote",
+        "purpose": "Metadata, status words, timestamps."
+      },
+      "caption": {
+        "displayName": "Caption",
+        "purpose": "Axis ticks, sidebar section heading, 3D labels, engine note."
+      },
+      "code": {
+        "displayName": "Code",
+        "purpose": "Ticket IDs, evidence IDs and raw JSON only."
+      }
+    },
+    "shadows": [
+      {
+        "name": "soft",
+        "value": "0 1px 2px rgb(0 0 0 / 0.04), 0 4px 16px rgb(0 0 0 / 0.04)",
+        "dark": "0 1px 2px rgb(0 0 0 / 0.4)",
+        "purpose": "Grouped containers, cards, stage, React Flow nodes."
+      },
+      {
+        "name": "segment-thumb",
+        "value": "0 1px 3px rgb(0 0 0 / 0.12)",
+        "purpose": "Selected segment only."
+      },
+      {
+        "name": "floating-label",
+        "value": "0 2px 10px rgb(0 0 0 / 0.12), 0 0 0 1px rgb(0 0 0 / 0.05)",
+        "purpose": "3D hotspot labels."
+      },
+      {
+        "name": "media-hud",
+        "value": "0 8px 32px rgb(0 0 0 / 0.12), 0 0 0 1px rgb(0 0 0 / 0.05)",
+        "purpose": "Twin transport HUD."
+      },
+      {
+        "name": "popover",
+        "value": "0 4px 20px rgb(0 0 0 / 0.12)",
+        "purpose": "Chart tooltips."
+      },
+      {
+        "name": "focus-ring",
+        "value": "outline: 3px solid var(--ring); outline-offset: 1px",
+        "purpose": "Every focusable element."
+      },
+      {
+        "name": "material",
+        "value": "background: var(--material); backdrop-filter: blur(24px) saturate(150%)",
+        "purpose": "Phone top bar, phone tab bar, twin HUD (blur 40px), stage buttons, 3D labels."
+      }
+    ],
+    "motion": [
+      {
+        "name": "state-transition",
+        "value": "150ms ease (Tailwind transition-colors / transition-all default)",
+        "purpose": "Hover and selection colour changes."
+      },
+      {
+        "name": "reduced-motion",
+        "value": "animation and transition durations 0.01ms; no twin shake or pulse",
+        "purpose": "prefers-reduced-motion: reduce."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "sm",
+        "value": "640px"
+      },
+      {
+        "name": "md",
+        "value": "768px (48rem): sidebar replaces phone bars; overscroll sidebar gradient"
+      },
+      {
+        "name": "lg",
+        "value": "1024px"
+      },
+      {
+        "name": "xl",
+        "value": "1280px: two-column Overview and Twin grids"
+      },
+      {
+        "name": "compact-stage",
+        "value": "560px stage width: only over-limit and focused 3D labels"
+      }
+    ],
+    "charts": {
+      "mark": "var(--signal) in both themes",
+      "line": "2px, linear, no animation",
+      "areaWash": 0.1,
+      "limit": "dashed 4 4, var(--limit) at 70%",
+      "barMaxThickness": "24px",
+      "barDataEndRadius": "4px",
+      "grid": "horizontal hairlines only, no axis lines or ticks",
+      "series": "one per chart; small multiples, never shared or dual axis"
+    },
+    "numberFormat": {
+      "source": "frontend/lib/api.ts fmtUnit",
+      "rules": [
+        "grouped thousands",
+        "rpm: 0 decimals",
+        "other units: at most 2 decimals",
+        "proportional numerals by default; tabular-nums only in columns and changing readouts"
+      ]
+    }
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The capsule action: New investigation, Start investigation, Approve.",
+      "html": "<button class=\"ds-btn-primary\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\"><path d=\"M5 12h14\"/><path d=\"M12 5v14\"/></svg>New investigation</button>",
+      "css": ".ds-btn-primary{display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 16px;border:0;border-radius:9999px;background:var(--primary,#0a7a83);color:var(--primary-foreground,#fff);font:500 14px/1 -apple-system, BlinkMacSystemFont, \"SF Pro Text\", \"Inter Variable\", \"Segoe UI\", Roboto, sans-serif;cursor:pointer;transition:background .15s,opacity .15s}.ds-btn-primary:hover{opacity:.9}.ds-btn-primary:focus-visible{outline:3px solid var(--ring,rgb(10 122 131/.45));outline-offset:1px}.ds-btn-primary:disabled{opacity:.5}"
+    },
+    {
+      "name": "Secondary Button",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Quiet capsule on the secondary fill, no stroke; used for Reject and secondary actions.",
+      "html": "<button class=\"ds-btn-secondary\">Reject</button>",
+      "css": ".ds-btn-secondary{height:36px;padding:0 20px;border:0;border-radius:9999px;background:var(--secondary,#e8e8ed);color:var(--secondary-foreground,#1d1d1f);font:500 14px/1 -apple-system, BlinkMacSystemFont, \"SF Pro Text\", \"Inter Variable\", \"Segoe UI\", Roboto, sans-serif;cursor:pointer;transition:background .15s}.ds-btn-secondary:hover{background:color-mix(in oklab,var(--secondary,#e8e8ed) 70%,transparent)}.ds-btn-secondary:focus-visible{outline:3px solid var(--ring,rgb(10 122 131/.45));outline-offset:1px}"
+    },
+    {
+      "name": "Status Badge",
+      "kind": "chip",
+      "refersTo": "pill-over-limit",
+      "description": "Dot plus word for state; the soft pill only for the single emphasised fact.",
+      "html": "<span class=\"ds-status\"><i class=\"ds-dot ds-ok\"></i>Completed</span> <span class=\"ds-status ds-bad\"><i class=\"ds-dot ds-badd\"></i>Failed</span> <span class=\"ds-pill\">Above limit of 8.48 bar</span>",
+      "css": ".ds-status{display:inline-flex;align-items:center;gap:6px;font:400 13px/1.4 -apple-system, BlinkMacSystemFont, \"SF Pro Text\", \"Inter Variable\", \"Segoe UI\", Roboto, sans-serif;color:var(--muted-foreground,#6e6e73);margin-right:12px}.ds-status.ds-bad{color:var(--danger-text,#d70015)}.ds-dot{display:inline-block;width:8px;height:8px;border-radius:50%}.ds-ok{background:var(--success,#34c759)}.ds-badd{background:var(--danger,#ff3b30)}.ds-pill{display:inline-flex;align-items:center;height:24px;padding:0 10px;border-radius:9999px;background:var(--danger-soft,#fff0ef);color:var(--danger-text,#d70015);font:500 12.5px/1 -apple-system, BlinkMacSystemFont, \"SF Pro Text\", \"Inter Variable\", \"Segoe UI\", Roboto, sans-serif}"
+    },
+    {
+      "name": "Grouped Container",
+      "kind": "card",
+      "refersTo": "group",
+      "description": "System Settings-style group: heading above, white 18px container, inset hairline rows.",
+      "html": "<section class=\"ds-group\"><h2>Fleet</h2><ul><li><i class=\"ds-gdot\" style=\"background:#ff3b30\"></i><span>Compressor</span><small>Pressure over limit</small></li><li><i class=\"ds-gdot\" style=\"background:#34c759\"></i><span>Electric motor</span><small>Normal</small></li></ul></section>",
+      "css": ".ds-group{font-family:-apple-system, BlinkMacSystemFont, \"SF Pro Text\", \"Inter Variable\", \"Segoe UI\", Roboto, sans-serif;color:var(--foreground,#1d1d1f)}.ds-group h2{margin:0 0 8px;padding:0 4px;font-size:17px;font-weight:600;letter-spacing:-.01em}.ds-group ul{margin:0;padding:0;list-style:none;background:var(--card,#fff);border-radius:18px;overflow:hidden;box-shadow:0 1px 2px rgb(0 0 0/.04),0 4px 16px rgb(0 0 0/.04)}.ds-group li{position:relative;display:flex;align-items:center;gap:12px;padding:14px 16px;font-size:15px;transition:background .15s}.ds-group li:hover{background:rgb(0 0 0/.03)}.ds-group li+li::before{content:\"\";position:absolute;top:0;left:16px;right:0;height:1px;background:var(--border,rgb(0 0 0/.08))}.ds-group small{margin-left:auto;font-size:13px;color:var(--muted-foreground,#6e6e73)}.ds-gdot{width:8px;height:8px;border-radius:50%}"
+    },
+    {
+      "name": "Segmented Control",
+      "kind": "custom",
+      "refersTo": "segmented",
+      "description": "Channel picker; one row, scrolls sideways on phones.",
+      "html": "<div class=\"ds-seg\" role=\"group\"><button aria-pressed=\"true\">Vibration</button><button>Temperature</button><button>Pressure</button><button>Power</button><button>Speed</button></div>",
+      "css": ".ds-seg{display:inline-flex;padding:2px;border-radius:9px;background:var(--secondary,#e8e8ed)}.ds-seg button{height:28px;padding:0 12px;border:0;border-radius:7px;background:transparent;color:color-mix(in oklab,var(--foreground,#1d1d1f) 80%,transparent);font:500 13px/1 -apple-system, BlinkMacSystemFont, \"SF Pro Text\", \"Inter Variable\", \"Segoe UI\", Roboto, sans-serif;cursor:pointer}.ds-seg button:hover{color:var(--foreground,#1d1d1f)}.ds-seg button[aria-pressed=true]{background:var(--card,#fff);color:var(--foreground,#1d1d1f);box-shadow:0 1px 3px rgb(0 0 0/.12)}.ds-seg button:focus-visible{outline:3px solid var(--ring,rgb(10 122 131/.45));outline-offset:1px}"
+    },
+    {
+      "name": "Select Trigger",
+      "kind": "input",
+      "refersTo": "select-trigger",
+      "description": "Pop-up button with a hairline ring instead of a stroke.",
+      "html": "<button class=\"ds-select\">CMP-303<svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"><path d=\"m6 9 6 6 6-6\"/></svg></button>",
+      "css": ".ds-select{display:inline-flex;align-items:center;justify-content:space-between;gap:8px;width:112px;height:32px;padding:0 10px 0 12px;border:0;border-radius:10px;background:var(--card,#fff);color:var(--foreground,#1d1d1f);font:400 14px/1 -apple-system, BlinkMacSystemFont, \"SF Pro Text\", \"Inter Variable\", \"Segoe UI\", Roboto, sans-serif;box-shadow:0 0 0 1px var(--border,rgb(0 0 0/.08)),0 1px 2px rgb(0 0 0/.05);cursor:pointer}.ds-select svg{opacity:.5}.ds-select:focus-visible{outline:3px solid var(--ring,rgb(10 122 131/.45));outline-offset:1px}"
+    },
+    {
+      "name": "Source List Navigation",
+      "kind": "nav",
+      "refersTo": "sidebar-item",
+      "description": "Sidebar rows: aqua icons, aqua-tinted selection, 4% hover.",
+      "html": "<nav class=\"ds-nav\"><a aria-current=\"page\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"><rect x=\"3\" y=\"3\" width=\"7\" height=\"7\" rx=\"1\"/><rect x=\"14\" y=\"3\" width=\"7\" height=\"7\" rx=\"1\"/><rect x=\"3\" y=\"14\" width=\"7\" height=\"7\" rx=\"1\"/><rect x=\"14\" y=\"14\" width=\"7\" height=\"7\" rx=\"1\"/></svg>Overview</a><a><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"><path d=\"M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7z\"/><path d=\"M14 2v5h5\"/></svg>Reports</a><p>Fleet</p><a><i></i>Compressor</a></nav>",
+      "css": ".ds-nav{display:grid;gap:1px;width:208px;padding:12px;background:var(--sidebar,#ececf0);font:400 14px/1 -apple-system, BlinkMacSystemFont, \"SF Pro Text\", \"Inter Variable\", \"Segoe UI\", Roboto, sans-serif;color:var(--sidebar-foreground,#1d1d1f)}.ds-nav a{display:flex;align-items:center;gap:10px;height:32px;padding:0 10px;border-radius:6px;cursor:pointer;transition:background .15s}.ds-nav a svg{color:var(--primary,#0a7a83)}.ds-nav a:hover{background:rgb(0 0 0/.04)}.ds-nav a[aria-current=page]{background:var(--sidebar-accent,#dbeff0);font-weight:500}.ds-nav p{margin:20px 0 4px;padding:0 10px;font-size:12px;font-weight:600;color:var(--sidebar-muted,#6e6e73)}.ds-nav i{width:8px;height:8px;border-radius:50%;background:var(--danger,#ff3b30)}"
+    },
+    {
+      "name": "Twin Media HUD",
+      "kind": "custom",
+      "refersTo": "hud-label",
+      "description": "Translucent transport over the 3D stage: clock, scrubber and per-sample fault timeline.",
+      "html": "<div class=\"ds-stage\"><span class=\"ds-label\"><i></i>Pressure <b>11.26</b></span><div class=\"ds-hud\"><span>4:10</span><div class=\"ds-tl\"><i></i><i></i><i></i><i></i><i class=\"o\"></i><i class=\"r\"></i><i class=\"r\"></i><i class=\"f\"></i><i class=\"f\"></i></div></div></div>",
+      "css": ".ds-stage{position:relative;height:200px;border-radius:18px;background:var(--stage,#eceef1);overflow:hidden;font-family:-apple-system, BlinkMacSystemFont, \"SF Pro Text\", \"Inter Variable\", \"Segoe UI\", Roboto, sans-serif}.ds-label{position:absolute;top:40px;left:60px;display:flex;align-items:center;gap:6px;height:28px;padding:0 10px;border-radius:9999px;background:var(--material,rgb(255 255 255/.72));backdrop-filter:blur(24px);box-shadow:0 2px 10px rgb(0 0 0/.12),0 0 0 1px rgb(0 0 0/.05);font-size:12px;font-weight:500;color:var(--danger-text,#d70015)}.ds-label i{width:6px;height:6px;border-radius:50%;background:var(--danger,#ff3b30)}.ds-label b{font-weight:600;font-variant-numeric:tabular-nums}.ds-hud{position:absolute;left:12px;right:12px;bottom:12px;display:flex;align-items:center;gap:12px;padding:12px 16px;border-radius:18px;background:var(--material,rgb(255 255 255/.72));backdrop-filter:blur(40px) saturate(150%);box-shadow:0 8px 32px rgb(0 0 0/.12),0 0 0 1px rgb(0 0 0/.05);font-size:13px;font-weight:500;font-variant-numeric:tabular-nums}.ds-tl{display:flex;flex:1;gap:1px;height:4px}.ds-tl i{flex:1;background:rgb(29 29 31/.15)}.ds-tl i:first-child{border-radius:9999px 0 0 9999px}.ds-tl i:last-child{border-radius:0 9999px 9999px 0}.ds-tl .o{background:var(--warning,#ff9500)}.ds-tl .r{background:var(--danger,#ff3b30)}.ds-tl .f{opacity:.45}"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Calm Instrument",
+    "overview": "ForgeMind reads like a Mac or iOS system app that happens to watch machines. Content leads; chrome recedes into a neutral ground, white grouped containers, hairlines and generous space. A source-list sidebar holds navigation and the fleet, a large title opens each page, and the selected asset is shown as one large reading, its unit, a status capsule and a clean single-series chart. Density is comfortable rather than packed: a reviewer understands the page in seconds, and an engineer finds the over-limit channel without hunting.\n\nThe system is quiet by default and loud only for faults. One accent family carries the whole interface: deep aqua for controls and links, Aqua Splash (PANTONE 14-4812) for selection, tints and the dark-theme accent. System red, orange and green exist only as small dots, text and soft capsules. Measured facts get status colour; agent opinions never do.\n\nThe world was chosen to replace an earlier ad-hoc console look and explicitly rejects costume: no rating plates, lockout tags, stamped caps, rivets, monospace readings or loud status fills. Numbers are proportional, the way Apple sets them, except where they must align.",
+    "keyCharacteristics": [
+      "Neutral grey ground, white grouped containers at 18px corners, near-black ink.",
+      "One accent family (deep aqua / Aqua Splash), never a surface field.",
+      "San Francisco through the system stack; Inter Variable only where SF is absent.",
+      "Status as dot plus word, never a filled tag.",
+      "Translucent material only where content scrolls or renders beneath it.",
+      "Light and dark themes are both first-class, switched by `data-theme` on `<html>`."
+    ],
+    "rules": [
+      {
+        "name": "The One Accent Rule",
+        "body": "Deep aqua and Aqua Splash are the only hue in the chrome. Aqua never fills a surface larger than a button, a selected row or a tint.",
+        "section": "colors"
+      },
+      {
+        "name": "The Measured Colour Rule",
+        "body": "Status colour belongs to measurements and run state. Red means a channel is over its limit; agent-assessed severity is written as plain text (\"Assessed severity: high\") with no status colour.",
+        "section": "colors"
+      },
+      {
+        "name": "The Dot Not Tag Rule",
+        "body": "Status is a small dot plus a word. Only the single fact that deserves emphasis (the hero's limit comparison, the stage's over-limit notice) earns a soft capsule; nothing is a filled, saturated tag.",
+        "section": "colors"
+      },
+      {
+        "name": "The Proportional Numeral Rule",
+        "body": "Numbers are proportional by default. Tabular numerals (`.tabular`) are used only where digits change in place or align in a column: readouts, the scrubber clock, table cells, bar values, 3D labels.",
+        "section": "typography"
+      },
+      {
+        "name": "The Real Code Rule",
+        "body": "Monospace is reserved for ticket IDs, evidence IDs and raw JSON. Readings, asset names and scenario IDs in prose are set in the system face.",
+        "section": "typography"
+      },
+      {
+        "name": "The Number Format Rule",
+        "body": "Numbers use grouped thousands, whole rpm, and at most two decimals for every other unit (`fmtUnit` in `frontend/lib/api.ts`).",
+        "section": "typography"
+      },
+      {
+        "name": "The Continuous Sidebar Rule",
+        "body": "At 48rem and above the `<html>` background is a hard-stop gradient that paints the source-list colour across its first 232px, so rubber-band overscroll continues the sidebar rather than revealing the ground.",
+        "section": "layout"
+      },
+      {
+        "name": "The Material Where It Floats Rule",
+        "body": "Translucent material (`material` plus `backdrop-blur-xl` or `2xl`, saturate 150%) appears only where content scrolls or renders beneath: the phone top bar, the phone tab bar, the twin media HUD, the stage buttons and the 3D labels. Static surfaces are opaque.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "Do set every surface as a white 18px group on the grey ground, with its heading above it.",
+      "Do show status as dot plus word, and colour only measured facts and run state.",
+      "Do keep numerals proportional, switching to tabular only for columns and changing readouts.",
+      "Do format numbers with grouped thousands, whole rpm and at most two decimals.",
+      "Do draw chart marks in signal teal in both themes, with a 10% area wash and bars no thicker than 24px with 4px rounded data ends.",
+      "Do use one series per chart; compare metrics as small multiples.",
+      "Do reserve translucent material for chrome over scrolling or rendered content.",
+      "Do design every surface in both light and dark themes from the same tokens."
+    ],
+    "donts": [
+      "Don't use costume: rating plates, lockout tags, stamped caps, rivets or monospace readings.",
+      "Don't use filled or saturated status tags, or colour agent-assessed severity.",
+      "Don't use Aqua Splash as a surface field or background wash.",
+      "Don't put two series on a shared or dual axis.",
+      "Don't set readings, names or IDs in prose in monospace; monospace is for ticket IDs, evidence IDs and raw JSON.",
+      "Don't make static surfaces translucent."
+    ]
+  }
+}

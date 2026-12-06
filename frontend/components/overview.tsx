@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { ArrowRight, Cog, Fan, Gauge, Waves, Wind } from "lucide-react";
+import { ChevronRight } from "lucide-react";
 import {
   Area,
   AreaChart,
@@ -12,20 +12,50 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { api, fmt, human, type Asset, type Run, type Series } from "@/lib/api";
-import { Empty, Pill, Select, Start } from "./common";
-const channels = ["vibration", "temperature", "pressure", "power", "speed"];
-const icons = [Cog, Waves, Wind, Gauge, Fan];
-const timeLabel = (n: number) =>
-  String(Math.floor(n / 60)).padStart(2, "0") +
-  ":" +
-  String(n % 60).padStart(2, "0");
+import { api, fmtUnit, human, type Asset, type Run, type Series } from "@/lib/api";
+import { runTime } from "./run-view";
+import { CHANNELS, timeLabel, type Channel } from "@/lib/twin";
+import { cn } from "@/lib/utils";
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from "@/components/ui/collapsible";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import {
+  ChoiceSelect,
+  Dot,
+  Empty,
+  Group,
+  PageHeader,
+  Pill,
+  Segmented,
+  Start,
+  StatusBadge,
+  assetTone,
+  textTone,
+} from "./common";
+
+const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+function summary(a: Asset) {
+  if (a.abnormal.length) return a.abnormal.map(cap).join(", ") + " over limit";
+  if (a.incomplete) return "Signal gap";
+  return "Normal";
+}
+
 export default function Overview() {
   const [assets, setAssets] = useState<Asset[]>([]),
     [id, setId] = useState(""),
     [runs, setRuns] = useState<Run[]>([]),
     [series, setSeries] = useState<Series | null>(null),
-    [channel, setChannel] = useState("vibration"),
+    [channel, setChannel] = useState<Channel>("vibration"),
     [error, setError] = useState("");
   useEffect(() => {
     Promise.all([api<Asset[]>("/equipment"), api<Run[]>("/investigations")])
@@ -57,266 +87,290 @@ export default function Overview() {
     );
   const latest = values.at(-1),
     limit = asset?.thresholds[channel];
-  const pending = runs.filter(
-    (x) => x.status === "waiting_for_approval",
-  ).length;
-  const cards = [
-    ["Monitored assets", assets.length],
-    ["Assets in alarm", assets.filter((x) => x.abnormal.length).length],
-    ["Investigations", runs.length],
-    ["Awaiting approval", pending],
-  ] as const;
+  const over = latest !== undefined && limit !== undefined && latest > limit;
+  const pending = runs.filter((x) => x.status === "waiting_for_approval").length,
+    attention = assets.filter((x) => x.severity !== "nominal").length;
   return (
     <>
-      <div className="pageHead">
-        <div>
-          <h1>Fleet overview</h1>
-          <p>Inspect the latest operating window for each simulated asset.</p>
-        </div>
+      <PageHeader
+        title="Fleet"
+        detail={
+          assets.length
+            ? `${attention} of ${assets.length} assets need attention · ${runs.length} investigation${runs.length === 1 ? "" : "s"}${pending ? ` · ${pending} awaiting approval` : ""}`
+            : "Loading the fleet…"
+        }
+      >
         <Start initial={asset?.scenario_id} />
-      </div>
+      </PageHeader>
       {error && (
-        <p className="error" role="alert">
+        <p className="mb-6 text-destructive" role="alert">
           {error}
         </p>
       )}
-      <dl className="stats">
-        {cards.map(([name, value]) => (
-          <div key={name}>
-            <dt>{name}</dt>
-            <dd>{assets.length ? value : "—"}</dd>
-          </div>
-        ))}
-      </dl>
-      <div className="midGrid">
-        <section className="panel telemetry">
-          <div className="panelHead">
-            <div>
-              <h2>Sensor telemetry</h2>
-              <p className="assetCaption">
-                {asset?.name} · {asset?.area}
+      <div className="grid items-start gap-8 xl:grid-cols-[minmax(0,1.7fr)_minmax(300px,1fr)]">
+        <section
+          aria-labelledby="hero-asset"
+          className="min-w-0 overflow-hidden rounded-2xl bg-card shadow-soft"
+        >
+          <div className="flex flex-wrap items-start justify-between gap-4 px-6 pt-6 sm:px-8 sm:pt-7">
+            <div className="min-w-0">
+              <h2 id="hero-asset" className="text-[22px] font-semibold tracking-[-0.015em]">
+                {asset?.name ?? "Loading…"}
+              </h2>
+              <p className="text-[14px] text-muted-foreground">
+                {asset ? `${asset.id} · ${asset.area}` : "\u00a0"}
               </p>
             </div>
-            {asset && (
-              <Select
-                label="Telemetry equipment"
-                value={id}
-                onChange={(e) => setId(e.target.value)}
-              >
-                {assets.map((a) => (
-                  <option key={a.id}>{a.id}</option>
-                ))}
-              </Select>
+            <ChoiceSelect
+              className="w-28"
+              label="Telemetry equipment"
+              value={id}
+              onChange={setId}
+              options={assets.map((a) => ({ value: a.id, label: a.id }))}
+            />
+          </div>
+          <div className="flex flex-wrap items-end gap-x-5 gap-y-3 px-6 pt-5 sm:px-8">
+            <p className="flex items-baseline gap-1.5">
+              <strong className="text-[56px] leading-none font-semibold tracking-[-0.035em] tabular">
+                {latest === undefined ? "—" : fmtUnit(latest, unit)}
+              </strong>
+              <span className="text-[20px] font-medium text-muted-foreground">{unit}</span>
+            </p>
+            {latest !== undefined && (
+              <div className="grid gap-1.5 pb-1.5">
+                <Pill tone={over ? "bad" : "ok"}>
+                  {over ? "Above" : "Within"} limit of {fmtUnit(limit ?? 0, unit)} {unit}
+                </Pill>
+                <span className="text-[13px] text-muted-foreground">
+                  Latest reading, {timeLabel(points.at(-1)?.minute ?? 0)} into the window
+                </span>
+              </div>
             )}
           </div>
-          <div className="chartTabs" role="group" aria-label="Sensor channel">
-            {channels.map((k) => (
-              <button
-                key={k}
-                aria-pressed={k === channel}
-                className={k === channel ? "selected" : ""}
-                onClick={() => setChannel(k)}
-              >
-                {k}
-              </button>
-            ))}
+          {/* One row always: on phones the control scrolls sideways instead of wrapping. */}
+          <div className="overflow-x-auto px-6 pt-6 [scrollbar-width:none] sm:px-8">
+            <Segmented
+              label="Sensor channel"
+              value={channel}
+              onChange={(v) => setChannel(v as Channel)}
+              options={CHANNELS.map((c) => ({ value: c, label: cap(c) }))}
+            />
           </div>
-          <div className="reading">
-            <strong>{latest === undefined ? "—" : fmt(latest)}</strong>
-            <span>{unit}</span>
-            <small>Last reading</small>
-            {limit !== undefined && (
-              <span className="operatingLimit">
-                Limit{" "}
-                <b>
-                  {limit} {unit}
-                </b>
-              </span>
-            )}
-          </div>
-          <div className="chart">
+          <div className="mt-4 h-[260px] pr-4 pl-1 sm:pr-6">
             <ResponsiveContainer width="100%" height="100%">
-              <AreaChart
-                data={points}
-                margin={{ left: -12, right: 14, top: 8, bottom: 0 }}
-              >
-                <defs>
-                  <linearGradient id="signal" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor="#eb7632" stopOpacity={0.28} />
-                    <stop
-                      offset="100%"
-                      stopColor="#eb7632"
-                      stopOpacity={0.025}
-                    />
-                  </linearGradient>
-                </defs>
-                <CartesianGrid
-                  vertical={false}
-                  stroke="var(--line)"
-                  strokeDasharray="3 5"
-                />
+              <AreaChart data={points} margin={{ left: 24, right: 0, top: 16, bottom: 0 }}>
+                <CartesianGrid vertical={false} stroke="var(--border)" />
                 <XAxis
                   dataKey="minute"
                   tickFormatter={timeLabel}
-                  ticks={[0, 90, 180, 270, 360, 450]}
+                  ticks={[0, 120, 240, 360, 470]}
+                  interval={0}
+                  padding={{ left: 12, right: 4 }}
                   tickLine={false}
                   axisLine={false}
-                  tick={{ fill: "var(--muted)", fontSize: 12 }}
+                  tick={{ fill: "var(--muted-foreground)", fontSize: 12 }}
                 />
                 <YAxis
+                  width={44}
                   domain={[
                     (min: number) => Math.floor(min * 0.85),
-                    (max: number) =>
-                      Math.ceil(Math.max(max, limit || 0) * 1.06),
+                    (max: number) => Math.ceil(Math.max(max, limit || 0) * 1.08),
                   ]}
                   tickLine={false}
                   axisLine={false}
-                  tick={{ fill: "var(--muted)", fontSize: 12 }}
+                  orientation="right"
+                  tick={{ fill: "var(--muted-foreground)", fontSize: 12 }}
                 />
                 <Tooltip
+                  cursor={{ stroke: "var(--input)" }}
                   labelFormatter={(n) => timeLabel(Number(n))}
+                  formatter={(v) => [`${fmtUnit(Number(v), unit)} ${unit}`, cap(channel)]}
                   contentStyle={{
-                    background: "var(--panel)",
-                    border: "1px solid var(--line)",
-                    borderRadius: 6,
+                    background: "var(--popover)",
+                    border: "none",
+                    borderRadius: 10,
+                    boxShadow: "0 4px 20px rgb(0 0 0 / 0.12)",
+                    color: "var(--popover-foreground)",
+                    fontSize: 13,
                   }}
                 />
                 {limit && (
                   <ReferenceLine
                     y={limit}
-                    stroke="#939ba5"
-                    strokeDasharray="5 4"
+                    stroke="var(--limit)"
+                    strokeDasharray="4 4"
+                    strokeOpacity={0.7}
+                    label={{
+                      value: `Limit ${limit}`,
+                      position: "insideTopLeft",
+                      fill: "var(--muted-foreground)",
+                      fontSize: 12,
+                    }}
                   />
                 )}
                 <Area
                   isAnimationActive={false}
                   type="linear"
                   dataKey={channel}
-                  stroke="#e97732"
-                  fill="url(#signal)"
-                  strokeWidth={2.6}
+                  stroke="var(--signal)"
+                  fill="var(--signal)"
+                  fillOpacity={0.1}
+                  strokeWidth={2}
+                  activeDot={{ r: 4, strokeWidth: 0, fill: "var(--signal)" }}
                 />
               </AreaChart>
             </ResponsiveContainer>
           </div>
-          <div className="chartFoot">
-            <span>
-              <i className="lineKey" />
-              Measured signal
+          <div className="flex flex-wrap items-center justify-between gap-3 px-6 pt-3 pb-5 sm:px-8">
+            <span className="text-[13px] text-muted-foreground">
+              8 hours · one reading every 10 minutes
             </span>
-            <span>
-              <i className="limitKey" />
-              Operating limit
-            </span>
-            <b>Elapsed time · hh:mm</b>
+            {asset && (
+              <Link
+                href={`/twin?asset=${asset.id}`}
+                className="inline-flex items-center text-[14px] text-primary hover:underline"
+              >
+                View in Digital Twin
+                <ChevronRight className="size-4" />
+              </Link>
+            )}
           </div>
-          <details className="sampleTable">
-            <summary>Inspect measurements</summary>
-            <div className="tableWrap">
-              <table>
-                <thead>
-                  <tr>
-                    <th>Elapsed time</th>
-                    <th>
-                      {channel} ({unit})
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {points.map((row) => (
-                    <tr key={row.minute}>
-                      <td>{timeLabel(row.minute || 0)}</td>
-                      <td>{row[channel] ?? "Missing"}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </details>
+          <Collapsible className="border-t">
+            <CollapsibleTrigger className="group flex w-full items-center gap-1.5 px-6 py-3.5 text-[14px] text-primary sm:px-8">
+              <ChevronRight className="size-4 transition-transform group-data-[state=open]:rotate-90" />
+              Inspect measurements
+            </CollapsibleTrigger>
+            <CollapsibleContent>
+              <div className="max-h-72 overflow-auto border-t">
+                <Table>
+                  <TableHeader className="sticky top-0 bg-card">
+                    <TableRow>
+                      <TableHead className="pl-8">Elapsed time</TableHead>
+                      <TableHead>
+                        {cap(channel)} ({unit})
+                      </TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {points.map((row) => (
+                      <TableRow key={row.minute}>
+                        <TableCell className="pl-8 tabular text-muted-foreground">
+                          {timeLabel(row.minute || 0)}
+                        </TableCell>
+                        <TableCell
+                          className={cn(
+                            "tabular",
+                            limit !== undefined &&
+                              (row[channel] ?? 0) > limit &&
+                              "text-danger-text",
+                          )}
+                        >
+                          {row[channel] ?? "Missing"}
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </div>
+            </CollapsibleContent>
+          </Collapsible>
         </section>
-        <section className="panel register">
-          <div className="panelHead">
-            <div>
-              <h2>Equipment condition</h2>
-            </div>
-          </div>
-          <div className="assetList">
-            {assets.map((a, i) => {
-              const Icon = icons[i % 5];
-              return (
-                <button
-                  key={a.id}
-                  aria-pressed={id === a.id}
-                  className={id === a.id ? "asset current" : "asset"}
-                  onClick={() => {
-                    setId(a.id);
-                    if (a.abnormal[0]) setChannel(a.abnormal[0]);
-                  }}
-                >
-                  <span className="assetIcon">
-                    <Icon size={20} />
-                  </span>
-                  <span className="assetText">
-                    <b>{a.name}</b>
-                    <small>{a.id}</small>
-                  </span>
-                  <Pill value={a.severity} />
-                </button>
-              );
-            })}
-          </div>
-        </section>
-      </div>
-      <section className="panel history">
-        <div className="panelHead">
-          <div>
-            <h2>Recent investigations</h2>
-          </div>
-          <Link className="textLink" href="/investigations">
-            View all <ArrowRight size={14} />
-          </Link>
-        </div>
-        {runs.length ? (
-          <div className="tableWrap">
-            <table>
-              <thead>
-                <tr>
-                  <th>Incident</th>
-                  <th>Equipment</th>
-                  <th>Execution mode</th>
-                  <th>Status</th>
-                  <th />
-                </tr>
-              </thead>
-              <tbody>
-                {runs.slice(0, 5).map((r) => (
-                  <tr key={r.id}>
-                    <td className="mono">{r.incident.scenario_id}</td>
-                    <td>{r.incident.equipment_id}</td>
-                    <td>{human(r.mode)}</td>
-                    <td>
-                      <Pill value={r.status} />
-                    </td>
-                    <td>
-                      <Link
-                        href={"/investigations?id=" + r.id}
-                        aria-label="Open investigation"
+        <div className="grid min-w-0 gap-8">
+          <Group title="Needs attention">
+            <ul>
+              {assets
+                .filter((a) => assetTone(a) !== "ok")
+                .map((a) => {
+                  const current = a.id === id;
+                  const tone = assetTone(a);
+                  return (
+                    <li
+                      key={a.id}
+                      className="relative flex items-center after:absolute after:right-0 after:bottom-0 after:left-4 after:h-px after:bg-border last:after:hidden"
+                    >
+                      <button
+                        type="button"
+                        aria-pressed={current}
+                        onClick={() => {
+                          setId(a.id);
+                          if (a.abnormal[0]) setChannel(a.abnormal[0] as Channel);
+                        }}
+                        className={cn(
+                          "flex min-w-0 flex-1 items-center gap-3 py-3 pl-4 text-left transition-colors hover:bg-black/[0.03] dark:hover:bg-white/[0.04]",
+                          current && "bg-accent",
+                        )}
                       >
-                        <ArrowRight size={15} />
+                        <Dot tone={tone} />
+                        <span className="grid min-w-0 flex-1">
+                          <span className="truncate text-[15px] font-medium">{a.name}</span>
+                          <span className={cn("truncate text-[13px]", textTone[tone])}>
+                            {summary(a)}
+                          </span>
+                        </span>
+                      </button>
+                      <Link
+                        href={`/twin?asset=${a.id}`}
+                        className={cn(
+                          "flex items-center self-stretch px-3 text-[14px] text-primary hover:underline",
+                          current && "bg-accent",
+                        )}
+                      >
+                        Replay
+                        <ChevronRight className="size-4" />
                       </Link>
-                    </td>
-                  </tr>
+                    </li>
+                  );
+                })}
+            </ul>
+            {assets.some((a) => assetTone(a) === "ok") && (
+              <p className="border-t px-4 py-3 text-[13px] text-muted-foreground">
+                Normal:{" "}
+                {assets
+                  .filter((a) => assetTone(a) === "ok")
+                  .map((a) => a.name)
+                  .join(", ")}
+              </p>
+            )}
+          </Group>
+          <Group
+            title="Recent investigations"
+            action={
+              <Link href="/investigations" className="text-[14px] text-primary hover:underline">
+                See all
+              </Link>
+            }
+          >
+            {runs.length ? (
+              <ul>
+                {runs.slice(0, 5).map((r) => (
+                  <li key={r.id} className="border-b last:border-b-0">
+                    <Link
+                      href={"/investigations?id=" + r.id}
+                      className="flex items-center gap-3 px-4 py-3 hover:bg-black/[0.03] dark:hover:bg-white/[0.04]"
+                    >
+                      <span className="grid min-w-0 flex-1">
+                        <span className="text-[15px] font-medium tabular">
+                          {r.incident.scenario_id} · {r.incident.equipment_id}
+                        </span>
+                        <span className="truncate text-[13px] text-muted-foreground">
+                          {cap(human(r.mode))} · {runTime(r)}
+                        </span>
+                      </span>
+                      <StatusBadge value={r.status} />
+                      <ChevronRight className="size-4 text-muted-foreground/60" />
+                    </Link>
+                  </li>
                 ))}
-              </tbody>
-            </table>
-          </div>
-        ) : (
-          <Empty
-            title="No investigations yet"
-            detail="Start an investigation to review agent activity and findings here."
-          />
-        )}
-      </section>
+              </ul>
+            ) : (
+              <Empty
+                title="No investigations yet"
+                detail="Start one on an asset that needs attention. Agent findings and the approval appear here."
+              />
+            )}
+          </Group>
+        </div>
+      </div>
     </>
   );
 }
