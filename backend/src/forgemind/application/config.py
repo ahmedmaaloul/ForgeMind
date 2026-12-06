@@ -1,4 +1,5 @@
 from pathlib import Path
+from typing import Literal
 
 from pydantic import Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -12,6 +13,10 @@ class Settings(BaseSettings):
     openai_api_key: SecretStr | None = None
     openai_model: str = ""
     openai_critic_model: str = ""
+    # Any OpenAI-compatible server: Ollama, LM Studio, vLLM or a hosted router.
+    openai_base_url: str | None = None
+    # Servers that only implement Chat Completions need "chat_completions".
+    model_api: Literal["responses", "chat_completions"] = "responses"
     max_agent_turns: int = Field(8, ge=1, le=50)
     max_refinement_iterations: int = Field(2, ge=0, le=5)
     workflow_timeout_seconds: float = Field(180, gt=0)

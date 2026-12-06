@@ -1,7 +1,7 @@
 import asyncio
 import json
 
-from agents import OpenAIResponsesModel
+from agents import OpenAIChatCompletionsModel, OpenAIResponsesModel
 from openai import RateLimitError
 
 
@@ -21,7 +21,14 @@ class Budget:
 
     def reserve(self, model, inputs, output):
         price = self.cfg.model_pricing.get(model)
-        if not price or any(rate <= 0 for rate in price):
+        # Free local models may price at zero, but only on a custom endpoint, so a zero rate
+        # can never switch off the dollar ceiling for a paid OpenAI model by mistake.
+        free_allowed = bool(self.cfg.openai_base_url)
+        if (
+            not price
+            or any(rate < 0 for rate in price)
+            or (not free_allowed and any(rate == 0 for rate in price))
+        ):
             raise LimitReached("Verified model pricing is required for live budgeting")
         cost = (inputs * price[0] + output * price[1]) / 1e6
         used = (self.metrics.input_tokens or 0) + (self.metrics.output_tokens or 0)
@@ -40,7 +47,9 @@ class Budget:
         self.dollars -= cost
 
 
-class MeteredResponses(OpenAIResponsesModel):
+class Metered:
+    """Budget, retry and usage accounting around any SDK model's get_response."""
+
     def __init__(self, name, client, budget):
         super().__init__(name, client)
         self.budget = budget
@@ -102,3 +111,16 @@ class MeteredResponses(OpenAIResponsesModel):
                 return response
             finally:
                 b.release(bound + output, cost)
+
+
+class MeteredResponses(Metered, OpenAIResponsesModel):
+    """OpenAI's Responses API."""
+
+
+class MeteredChatCompletions(Metered, OpenAIChatCompletionsModel):
+    """Chat Completions, which most OpenAI-compatible servers (Ollama, vLLM) implement."""
+
+
+def metered_model(api, name, client, budget):
+    model = MeteredChatCompletions if api == "chat_completions" else MeteredResponses
+    return model(name, client, budget)

@@ -38,3 +38,61 @@ jobs:
       - run: npm ci
       - run: npm run typecheck
       - run: npm run build
+  e2e:
+    runs-on: ubuntu-latest
+    env:
+      MOCK_MODE: "true"
+      DATABASE_URL: sqlite:////tmp/forgemind-e2e.db
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: "0.13.9"
+      - run: uv sync --frozen
+        working-directory: backend
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci && npx playwright install --with-deps chromium && npm run build
+        working-directory: frontend
+      - name: Start the offline API and the production frontend
+        run: |
+          (cd backend && PYTHONPATH=src uv run uvicorn forgemind.api.main:app --port 8000 > ../api.log 2>&1 &)
+          (cd frontend && npx next start -p 3000 > ../web.log 2>&1 &)
+          for i in $(seq 90); do
+            curl -sf http://127.0.0.1:8000/health > /dev/null && curl -sf http://127.0.0.1:3000 > /dev/null && exit 0
+            sleep 1
+          done
+          cat api.log web.log
+          exit 1
+      - run: npm run test:e2e
+        working-directory: frontend
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-results
+          path: |
+            frontend/test-results
+            api.log
+            web.log
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker compose build
+      - run: docker compose up -d --wait
+      - name: Both services answer the way a fresh clone does
+        run: |
+          for i in $(seq 60); do
+            curl -sf http://127.0.0.1:8000/health > /dev/null && curl -sf http://127.0.0.1:3000 > /dev/null && exit 0
+            sleep 1
+          done
+          docker compose logs
+          exit 1
+      - if: always()
+        run: docker compose down -v

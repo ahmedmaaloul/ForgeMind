@@ -2,11 +2,20 @@
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Pause, Play, RotateCcw, Shuffle, Tag as TagIcon } from "lucide-react";
+import {
+  Download,
+  FileUp,
+  Pause,
+  Play,
+  RotateCcw,
+  Shuffle,
+  Tag as TagIcon,
+} from "lucide-react";
 import {
   api,
   fmtUnit,
   type Asset,
+  type ImportedWindow,
   type SandboxWindow,
   type Scenario,
   type Series,
@@ -72,6 +81,35 @@ const ONSETS = [0, 60, 120, 180, 240, 300, 360].map((m) => ({
   label: `From ${timeLabel(m)}`,
 }));
 const faultLabel = (v: string) => FAULTS.find((f) => f.value === v)?.label ?? v;
+
+type Source = "recorded" | "simulator" | "import";
+const SOURCES: { value: Source; label: string }[] = [
+  { value: "recorded", label: "Recorded" },
+  { value: "simulator", label: "Simulator" },
+  { value: "import", label: "Import" },
+];
+const IMPORT_LIMIT_BYTES = 256 * 1024;
+interface ImportProblem {
+  row: number | null;
+  column: string | null;
+  message: string;
+}
+
+/** A window as CSV in the import format, so any view can become a template. */
+function toCsv(samples: Series["samples"]) {
+  const columns = ["minute", ...CHANNELS];
+  return (
+    [columns.join(","), ...samples.map((r) => columns.map((c) => r[c] ?? "").join(","))].join(
+      "\n",
+    ) + "\n"
+  );
+}
+function download(name: string, text: string) {
+  const url = URL.createObjectURL(new Blob([text], { type: "text/csv" }));
+  const a = Object.assign(document.createElement("a"), { href: url, download: name });
+  a.click();
+  URL.revokeObjectURL(url);
+}
 
 const stateTone: Record<Reading["state"], Tone> = {
   nominal: "ok",
@@ -173,7 +211,12 @@ export default function TwinView() {
     [onset, setOnset] = useState("180"),
     [seed, setSeed] = useState(1),
     [running, setRunning] = useState(false);
-  const simulator = params.get("source") === "simulator";
+  const source: Source =
+    SOURCES.find((x) => x.value === params.get("source"))?.value ?? "recorded";
+  const simulator = source === "simulator";
+  const [imported, setImported] = useState<ImportedWindow | null>(null),
+    [problems, setProblems] = useState<ImportProblem[]>([]),
+    [uploading, setUploading] = useState(false);
   const dark = useThemeIsDark(),
     reducedMotion = useReducedMotion();
 
@@ -196,7 +239,7 @@ export default function TwinView() {
     )?.id || asset?.scenario_id;
 
   useEffect(() => {
-    if (simulator || !asset || !scenarioId) return;
+    if (source !== "recorded" || !asset || !scenarioId) return;
     let active = true;
     setSeries(null);
     api<Series>(`/equipment/${asset.id}/sensors?scenario_id=${scenarioId}`)
@@ -212,7 +255,7 @@ export default function TwinView() {
     return () => {
       active = false;
     };
-  }, [simulator, asset, scenarioId]);
+  }, [source, asset, scenarioId]);
 
   /** Simulate the chosen fault. Nothing is stored and agents never see it. */
   async function runSimulation(replay: boolean) {
@@ -249,6 +292,58 @@ export default function TwinView() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [simulator, asset]);
   const sandbox = simulator ? (series as SandboxWindow | null) : null;
+
+  // Import shows the last file checked for this asset, or an empty stage until one is chosen.
+  useEffect(() => {
+    if (source !== "import") return;
+    setProblems([]);
+    setSeries(imported && imported.equipment_id === asset?.id ? imported : null);
+    setPlaying(false);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [source, asset]);
+
+  /** Send a CSV to the server for checking, then replay it. The server stores nothing. */
+  async function importFile(file: File) {
+    if (!asset) return;
+    setProblems([]);
+    setError("");
+    if (file.size > IMPORT_LIMIT_BYTES) {
+      setProblems([{ row: null, column: null, message: "File is larger than 256 KB" }]);
+      return;
+    }
+    setUploading(true);
+    try {
+      const response = await fetch("/api/v1/imports/telemetry", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ equipment_id: asset.id, csv: await file.text() }),
+      });
+      const body = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        setProblems(
+          body.problems ?? [
+            { row: null, column: null, message: body.error ?? `Import failed (${response.status})` },
+          ],
+        );
+        return;
+      }
+      const w: ImportedWindow = { ...body, file_name: file.name };
+      setImported(w);
+      setSeries(w);
+      setFocus(null);
+      setT(0);
+      setPlaying(!reducedMotion);
+    } catch (e) {
+      setError(String(e));
+    } finally {
+      setUploading(false);
+    }
+  }
+  async function downloadTemplate() {
+    if (!asset) return;
+    const recorded = await api<Series>(`/equipment/${asset.id}/sensors`);
+    download(`${asset.id}-template.csv`, toCsv(recorded.samples));
+  }
 
   const samples = useMemo(() => series?.samples ?? [], [series]);
   const last = Math.max(0, samples.length - 1);
@@ -297,10 +392,10 @@ export default function TwinView() {
   const minute = minuteAt(t);
   const overLimit = CHANNELS.filter((c) => readings[c].state === "over_limit");
 
-  function select(nextAsset: string, nextScenario?: string, source = simulator) {
+  function select(nextAsset: string, nextScenario?: string, next: Source = source) {
     const q = new URLSearchParams({ asset: nextAsset });
-    if (nextScenario && !source) q.set("scenario", nextScenario);
-    if (source) q.set("source", "simulator");
+    if (nextScenario && next === "recorded") q.set("scenario", nextScenario);
+    if (next !== "recorded") q.set("source", next);
     router.replace("/twin?" + q.toString(), { scroll: false });
   }
   function jump(i: number, channel?: Channel) {
@@ -336,7 +431,7 @@ export default function TwinView() {
   }, [togglePlay, last]);
 
   const description = asset
-    ? `3D model of ${asset.name} ${asset.id} at ${timeLabel(minute)} into ${simulator ? "a simulated window" : `scenario ${scenarioId}`}. ` +
+    ? `3D model of ${asset.name} ${asset.id} at ${timeLabel(minute)} into ${simulator ? "a simulated window" : source === "import" ? "imported data" : `scenario ${scenarioId}`}. ` +
       (overLimit.length
         ? `Above limit: ${overLimit.join(", ")}.`
         : "All measured channels within limits.")
@@ -350,19 +445,18 @@ export default function TwinView() {
           asset
             ? simulator
               ? `${asset.id} · ${asset.area} · Simulated`
-              : `${asset.id} · ${asset.area} · ${scenarioId}`
+              : source === "import"
+                ? `${asset.id} · ${asset.area} · Imported`
+                : `${asset.id} · ${asset.area} · ${scenarioId}`
             : "Loading…"
         }
       >
         <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
           <Segmented
             label="Telemetry source"
-            value={simulator ? "simulator" : "recorded"}
-            onChange={(v) => asset && select(asset.id, scenarioId, v === "simulator")}
-            options={[
-              { value: "recorded", label: "Recorded" },
-              { value: "simulator", label: "Simulator" },
-            ]}
+            value={source}
+            onChange={(v) => asset && select(asset.id, scenarioId, v as Source)}
+            options={SOURCES}
           />
         <div className="grid w-full grid-cols-[1.4fr_1fr] gap-2 sm:flex sm:w-auto">
           <ChoiceSelect
@@ -372,7 +466,7 @@ export default function TwinView() {
             onChange={(v) => select(v)}
             options={assets.map((a) => ({ value: a.id, label: a.name }))}
           />
-          {!simulator && (
+          {source === "recorded" && (
             <ChoiceSelect
               className="min-w-0 sm:w-32"
               label="Operating window"
@@ -407,6 +501,12 @@ export default function TwinView() {
                 dark={dark}
                 showLabels={labels}
               />
+            ) : source === "import" ? (
+              <div className="grid size-full place-items-center px-6 text-center">
+                <p className="max-w-xs text-[15px] text-muted-foreground">
+                  Choose a CSV file to replay your own readings on the {asset?.name.toLowerCase()}.
+                </p>
+              </div>
             ) : (
               <Skeleton className="size-full rounded-none bg-stage" />
             )}
@@ -422,6 +522,21 @@ export default function TwinView() {
               )}
             </span>
             <span className="pointer-events-auto flex gap-1.5">
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                aria-label="Download this window as CSV"
+                disabled={!samples.length}
+                onClick={() =>
+                  download(
+                    `${asset?.id ?? "window"}-${simulator ? "simulated" : source === "import" ? "imported" : scenarioId}.csv`,
+                    toCsv(samples),
+                  )
+                }
+                className="rounded-full bg-material backdrop-blur-xl hover:bg-material"
+              >
+                <Download />
+              </Button>
               <Button
                 variant="ghost"
                 size="icon-sm"
@@ -503,6 +618,74 @@ export default function TwinView() {
           </div>
         </section>
         <div className="grid min-w-0 content-start gap-8">
+          {source === "import" && (
+            <Group title="Import">
+              <div className="grid gap-4 px-4 py-4">
+                <p className="text-[13px] leading-relaxed text-muted-foreground">
+                  A CSV with a <b className="font-medium text-foreground">minute</b> column and
+                  vibration (mm/s), temperature (°C), pressure (bar), power (kW) and speed (rpm).
+                  Empty cells are missing readings. The server checks the file and stores nothing.
+                </p>
+                <label className="cursor-pointer">
+                  <input
+                    type="file"
+                    accept=".csv,text/csv"
+                    className="sr-only"
+                    aria-label="Choose CSV file"
+                    disabled={uploading || !asset}
+                    onChange={(e) => {
+                      const file = e.target.files?.[0];
+                      e.target.value = "";
+                      if (file) void importFile(file);
+                    }}
+                  />
+                  <span
+                    className={cn(
+                      "flex h-9 items-center justify-center gap-1.5 rounded-full bg-primary px-4 text-[14px] font-medium text-primary-foreground transition-opacity hover:opacity-90",
+                      (uploading || !asset) && "pointer-events-none opacity-50",
+                    )}
+                  >
+                    <FileUp className="size-4" />
+                    {uploading ? "Checking…" : "Choose CSV file"}
+                  </span>
+                </label>
+                <button
+                  type="button"
+                  className="text-left text-[14px] text-primary hover:underline"
+                  onClick={() => void downloadTemplate()}
+                >
+                  Download a template for the {asset?.name.toLowerCase()}
+                </button>
+                {problems.length > 0 && (
+                  <div role="alert" className="grid gap-1 rounded-xl bg-danger-soft px-3 py-2.5">
+                    <p className="text-[13px] font-medium text-danger-text">
+                      This file can’t be used yet:
+                    </p>
+                    <ul className="grid gap-0.5 text-[13px] text-danger-text">
+                      {problems.map((p, i) => (
+                        <li key={i}>
+                          {p.row != null && `Row ${p.row}`}
+                          {p.column && ` · ${p.column}`}
+                          {(p.row != null || p.column) && ": "}
+                          {p.message}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+                {series && source === "import" && "import_id" in series && (
+                  <p className="text-[12px] leading-relaxed text-muted-foreground">
+                    Showing {(series as ImportedWindow).rows} readings from{" "}
+                    {(series as ImportedWindow).file_name}.
+                    {(series as ImportedWindow).ignored_columns.length > 0 &&
+                      ` Ignored columns: ${(series as ImportedWindow).ignored_columns.join(", ")}.`}{" "}
+                    Imported data is not part of the 25 benchmark scenarios and is never sent to the
+                    agents.
+                  </p>
+                )}
+              </div>
+            </Group>
+          )}
           {simulator && (
             <Group title="Simulator">
               <div className="grid gap-4 px-4 py-4">

@@ -8,8 +8,9 @@ from fastapi.responses import JSONResponse, StreamingResponse
 
 from forgemind.application.config import Settings
 from forgemind.application.runtime import runtime
-from forgemind.contracts.api import CreateInvestigation, SandboxRequest
+from forgemind.contracts.api import CreateInvestigation, SandboxRequest, TelemetryImport
 from forgemind.domain.models import ApprovalDecision, IndustrialIncident, InvestigationState
+from forgemind.ingest import TelemetryProblem, import_id, parse_telemetry_csv
 from forgemind.observability import configure_logging
 from forgemind.simulation import sandbox_id, simulate
 
@@ -143,6 +144,28 @@ def create_app(settings=None):
             "samples": simulate(
                 body.equipment_id, body.fault, body.severity, body.onset_minute, body.seed
             ),
+        }
+
+    @app.post(prefix + "/imports/telemetry")
+    def import_telemetry(body: TelemetryImport):
+        """Validate an operator's CSV and return it in the sample shape. Nothing is stored."""
+        catalog = app.state.runtime.catalog
+        if body.equipment_id not in catalog.equipment:
+            raise HTTPException(404, "Unknown equipment")
+        try:
+            samples, ignored = parse_telemetry_csv(body.csv)
+        except TelemetryProblem as exc:
+            return JSONResponse(
+                {"error": str(exc), "problems": [p.as_dict() for p in exc.problems]},
+                status_code=422,
+            )
+        return {
+            "import_id": import_id(body.equipment_id, body.csv),
+            "equipment_id": body.equipment_id,
+            "units": catalog.channels,
+            "samples": samples,
+            "rows": len(samples),
+            "ignored_columns": ignored,
         }
 
     @app.post(prefix + "/investigations", status_code=202, response_model=InvestigationState)

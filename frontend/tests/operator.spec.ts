@@ -56,6 +56,27 @@ test("simulate a cooling fault and watch it cross the limit", async ({
   await expect(page).not.toHaveURL(/source=simulator/);
 });
 
+test("import a CSV and replay it, or see what to fix", async ({ page }) => {
+  await page.goto("/twin?asset=MTR-101&source=import");
+  const rows = ["minute,vibration,temperature,pressure,power,speed"];
+  for (let m = 0; m <= 470; m += 10)
+    rows.push(`${m},2.2,${m >= 300 ? 85 : 64},6,18,1480`);
+  const chooser = page.getByLabel("Choose CSV file");
+  await chooser.setInputFiles({
+    name: "motor.csv",
+    mimeType: "text/csv",
+    buffer: Buffer.from(rows.join("\n")),
+  });
+  await expect(page.getByText("Temperature exceeded 80 °C")).toBeVisible();
+  await expect(page.getByText(/Showing 48 readings from motor\.csv/)).toBeVisible();
+  await chooser.setInputFiles({
+    name: "broken.csv",
+    mimeType: "text/csv",
+    buffer: Buffer.from("minute,vibration\n0,2\n10,2\n"),
+  });
+  await expect(page.getByText(/Missing column 'temperature'/)).toBeVisible();
+});
+
 test("inspect measurements and navigate at phone width", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");

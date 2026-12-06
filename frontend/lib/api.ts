@@ -90,6 +90,13 @@ export interface SandboxWindow extends Series {
   onset_minute: number;
   seed: number;
 }
+/** An operator's CSV after the server checked it. Kept in the browser only. */
+export interface ImportedWindow extends Series {
+  import_id: string;
+  rows: number;
+  ignored_columns: string[];
+  file_name: string;
+}
 export interface Summary {
   mode: string;
   mock: boolean;

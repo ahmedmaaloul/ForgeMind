@@ -52,6 +52,8 @@ The digital twin replays any seeded operating window on a procedural 3D model of
 
 Switch the twin to **Simulator** to inject a fault instead of replaying a recorded window. Pick bearing wear, lubrication failure, cooling fouling, shaft misalignment, pressure transducer drift or signal dropout, then a severity and an onset time, and press **Run simulation** to watch it develop. Small coupled physical models drive the channels, so a lubrication fault raises both temperature and vibration while transducer drift moves only the pressure reading. The same inputs and seed always produce the same window. `POST /api/v1/sandbox` computes each window on request and stores nothing. Simulated windows stay out of the 25 benchmark scenarios, and the agents never see them.
 
+Switch to **Import** to replay your own readings. Upload a CSV with a `minute` column and the five channels. Commas, semicolons, decimal commas and extra columns are accepted, and empty cells count as missing readings. The server checks the file, lists every problem by row and column, and stores nothing. Every window, recorded, simulated or imported, downloads as CSV in the same format, so any of them works as a template.
+
 ![SC-008 replayed on the compressor twin, with receiver pressure at 11.26 bar against its 8.48-bar limit and the readings over the limit marked in red on the timeline](docs/screenshots/digital-twin.png)
 
 ## Run locally
@@ -140,13 +142,28 @@ npm run test:e2e
 
 The local verification run passed 25 offline backend tests and two Chromium operator tests. Backend line coverage measured 94% overall and 99.11% across the deterministic domain, tools, workflow, persistence and scoring modules. The paid live test was skipped. The operator suite has since grown to three Chromium tests, including a digital twin replay.
 
-The GitHub Actions workflow installs both lockfiles, checks reproducible dataset generation, runs Ruff and pytest, type-checks TypeScript and builds the frontend.
+The GitHub Actions workflow installs both lockfiles, checks reproducible dataset generation, runs Ruff and pytest, type-checks TypeScript and builds the frontend. It also runs the Chromium operator tests against the offline API and the production build, and builds and starts the Docker images the way a fresh clone does.
 
 ## Model configuration and budgets
 
 Copy `.env.example` to `.env` for local overrides. For a deliberate live run, set `MOCK_MODE=false`, supply an API key and choose an exact Responses-compatible model ID with structured output and function-tool support. Live startup checks access to the selected model and optional critic model. Model access depends on the account, so the default model field is empty.
 
 Set `MODEL_PRICING` to a JSON object mapping each selected model to its verified input and output prices in USD per million text tokens. The operator supplies these rates using current account pricing. Admission reserves a conservative text-input allowance and the configured output limit before dispatching concurrent requests. The estimator settles against returned usage and standard text rates. Discounts, cached-input pricing, taxes and billing adjustments are outside the estimate. Missing pricing blocks live execution. Unavailable usage and offline cost are displayed as unavailable.
+
+### Run live on a local model
+
+Live runs also work without an OpenAI account. Point ForgeMind at any OpenAI-compatible server, such as [Ollama](https://ollama.com), LM Studio or vLLM. Choose a model that supports tool calling and JSON-schema structured outputs, then set:
+
+```sh
+MOCK_MODE=false
+OPENAI_BASE_URL=http://localhost:11434/v1   # http://host.docker.internal:11434/v1 from Docker
+OPENAI_API_KEY=ollama                       # any non-empty value for servers that ignore keys
+OPENAI_MODEL=qwen3:8b                       # an example; use the exact name your server lists
+MODEL_API=chat_completions
+MODEL_PRICING={"qwen3:8b":[0,0]}
+```
+
+Zero pricing is accepted only with a custom endpoint, and the token ceiling still applies. Tracing is refused with a custom endpoint, because traces upload to OpenAI. ForgeMind has not been benchmarked on local models, and small models may fail the structured-output and evidence checks more often.
 
 The environment file documents the per-agent turn and timeout limits, workflow timeout, tool count, concurrency, refinement limit, token allowance and dollar ceiling. The live adapter retries rate-limit responses with bounded backoff. Other ambiguous provider errors end the run. The opt-in paid integration test additionally requires `FORGEMIND_ALLOW_PAID_TEST=yes`.
 

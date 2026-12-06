@@ -12,7 +12,7 @@ from pydantic import Field
 from forgemind.agents import critic, supervisor
 from forgemind.domain.models import CriticVerdict, Diagnosis, InvestigationPlan, validate_references
 from forgemind.engines.openai.evidence_schema import EvidenceOutputSchema
-from forgemind.engines.openai.meter import Budget, LimitReached, MeteredResponses
+from forgemind.engines.openai.meter import Budget, LimitReached, metered_model
 from forgemind.engines.openai.offline import SPECIALISTS, OfflineModel
 from forgemind.prompts import BOUNDARY
 from forgemind.tools.catalog import MAX_QUERY_LENGTH, TOOLS
@@ -153,12 +153,13 @@ class Harness:
         model = (
             OfflineModel(phase, self.state, self.draft)
             if self.state.mock or phase == "ticket"
-            else MeteredResponses(name, self.client, self.budget)
+            else metered_model(self.cfg.model_api, name, self.client, self.budget)
         )
         settings = ModelSettings(
             retry=ModelRetrySettings(max_retries=0),
             max_tokens=self.cfg.max_output_tokens,
-            store=False,
+            # Stored responses are a Responses API feature; other servers may reject the field.
+            store=False if self.cfg.model_api == "responses" else None,
             tool_choice="required" if phase == "ticket" else None,
             parallel_tool_calls=False if phase == "ticket" else None,
         )

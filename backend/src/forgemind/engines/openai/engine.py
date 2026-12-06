@@ -24,7 +24,14 @@ class SDKEngine:
             return
         if not self.cfg.openai_api_key or not self.cfg.openai_model:
             raise ValueError("Live mode requires a key and an explicit model ID")
-        self.client = AsyncOpenAI(api_key=self.cfg.openai_api_key.get_secret_value(), max_retries=0)
+        if self.cfg.enable_tracing and self.cfg.openai_base_url:
+            # Traces upload to OpenAI, which a local or third-party setup should not do silently.
+            raise ValueError("Turn tracing off when using a custom model endpoint")
+        self.client = AsyncOpenAI(
+            api_key=self.cfg.openai_api_key.get_secret_value(),
+            base_url=self.cfg.openai_base_url or None,
+            max_retries=0,
+        )
         if self.cfg.enable_tracing:
             set_tracing_export_api_key(self.cfg.openai_api_key.get_secret_value())
         for model in {self.cfg.openai_model, self.cfg.openai_critic_model or self.cfg.openai_model}:
