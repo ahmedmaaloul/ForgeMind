@@ -8,11 +8,12 @@ jobs:
     env:
       MOCK_MODE: "true"
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
-      - uses: astral-sh/setup-uv@v6
+      # setup-uv publishes no major tags since v8; its release tags are immutable.
+      - uses: astral-sh/setup-uv@v10.4.2
         with:
           version: "0.13.9"
       - run: uv sync --frozen
@@ -29,8 +30,8 @@ jobs:
       run:
         working-directory: frontend
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: "24"
           cache: npm
@@ -44,16 +45,16 @@ jobs:
       MOCK_MODE: "true"
       DATABASE_URL: sqlite:////tmp/forgemind-e2e.db
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
-      - uses: astral-sh/setup-uv@v6
+      - uses: astral-sh/setup-uv@v10.4.2
         with:
           version: "0.13.9"
       - run: uv sync --frozen
         working-directory: backend
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: "24"
           cache: npm
@@ -73,7 +74,7 @@ jobs:
       - run: npm run test:e2e
         working-directory: frontend
       - if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: e2e-results
           path: |
@@ -83,7 +84,7 @@ jobs:
   docker:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - run: docker compose build
       - run: docker compose up -d --wait
       - name: Both services answer the way a fresh clone does
