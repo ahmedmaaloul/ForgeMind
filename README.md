@@ -2,9 +2,9 @@
 
 ForgeMind is a local console for investigating industrial equipment anomalies. Given a window of simulated telemetry, agents compare sensor readings with service records and equipment manuals. An operator can follow the investigation, inspect the evidence behind each claim, and approve a proposed maintenance ticket.
 
-[Live results](#live-results) · [Case studies](#case-studies) · [Run locally](#run-locally) · [Architecture](docs/architecture.md)
+[Live results](#live-results) · [Case studies](#case-studies) · [Digital twin](#digital-twin) · [Run locally](#run-locally) · [Architecture](docs/architecture.md)
 
-![Fleet overview after 25 live investigations on simulated telemetry, with five assets and zero pending approvals](docs/overview.png)
+![Fleet overview of the 25 live investigations: four of five assets need attention, and the electric motor's vibration reading of 5.87 mm/s sits above its 4.5 mm/s limit](docs/overview.png)
 
 ## Live results
 
@@ -18,7 +18,7 @@ The parallel workflow used the OpenAI Responses API with `gpt-6-luna` on 25 seed
 | Local inspection tickets approved | 11 |
 | Model usage | 331 calls · estimated USD 0.17046 for the 25 reported runs |
 
-The evaluator compares the leading cause codes with the expected set for each scenario. SC-001 was run separately before the remaining 24. The cost estimate uses recorded tokens and the configured rates. [Per-scenario results](benchmarks/live-portfolio.csv) · [Scoring rules](docs/evaluation.md)
+The evaluator compares the leading cause codes with the expected set for each scenario. SC-001 was run separately before the remaining 24. The cost estimate uses recorded tokens and the configured rates. The screenshots reopen these recorded runs in the console with the engine offline. [Per-scenario results](benchmarks/live-portfolio.csv) · [Scoring rules](docs/evaluation.md)
 
 ## Case studies
 
@@ -46,6 +46,12 @@ Bearing temperature and vibration rose together, and lubrication service was ove
 
 </details>
 
+## Digital twin
+
+The digital twin replays any seeded operating window on a procedural 3D model of the asset: an electric motor, hydraulic pump, compressor, bearing line or cooling unit. Each channel is tied to the component it is measured on. Shafts and fans turn in proportion to the recorded speed, the pressure gauge follows the reading, and a component with no signal goes dark and stops. Labels and the fault timeline under the scrubber mark every reading above its limit. **Jump to crossing** moves to the first reading over the limit. Space plays and pauses, and the arrow keys step one reading. The twin shows measurements only and never the evaluation labels, so diagnosis stays with the investigation.
+
+![SC-008 replayed on the compressor twin, with receiver pressure at 11.26 bar against its 8.48-bar limit and the readings over the limit marked in red on the timeline](docs/screenshots/digital-twin.png)
+
 ## Run locally
 
 With Docker and Compose 2.24+ installed, run this command from the repository root.
@@ -56,7 +62,7 @@ docker compose up
 
 Open the [dashboard](http://localhost:3000) or [interactive API reference](http://localhost:8000/docs). The default engine runs locally without credentials. SQLite initializes on startup and persists in the Compose volume. Set `WEB_PORT` and `API_PORT` to change the published ports.
 
-Select **New investigation**, choose **SC-001** and start a **parallel workflow**. Open **View report**, inspect the vibration evidence and review the proposed action. Approval creates a local ticket ID. Rejection requires a reason. **SC-005** exercises normal operation, **SC-008** presents conflicting instruments and **SC-010** has no usable readings.
+Select **New investigation**, choose **SC-001** and start a **parallel workflow**. Open **View report**, inspect the vibration evidence and review the proposed action. Approval creates a local ticket ID. Rejection requires a reason. **SC-005** exercises normal operation, **SC-008** presents conflicting instruments and **SC-010** has no usable readings. Open **Digital Twin**, choose **Compressor** and **SC-008**, then press **Jump to crossing** to watch the pressure pass its limit.
 
 ## How an investigation runs
 
@@ -111,7 +117,7 @@ The application controls parallelism, lifecycle and the refinement ceiling. Ever
 
 ## Development
 
-The backend uses Python 3.12+, uv, FastAPI, Pydantic v2, SQLAlchemy and SQLite. The frontend uses Next.js, TypeScript, Tailwind, shadcn/ui component conventions, React Flow and Recharts. Use Node 24 for the frontend.
+The backend uses Python 3.12+, uv, FastAPI, Pydantic v2, SQLAlchemy and SQLite. The frontend uses Next.js, TypeScript, Tailwind, shadcn/ui, React Flow, Recharts and three.js through React Three Fiber. Use Node 24 for the frontend. [PRODUCT.md](PRODUCT.md) records the product context and [DESIGN.md](DESIGN.md) records the design system.
 
 ```sh
 make setup             # install locked backend and frontend dependencies
@@ -130,7 +136,7 @@ npx playwright install chromium
 npm run test:e2e
 ```
 
-The local verification run passed 25 offline backend tests and two Chromium operator tests. Backend line coverage measured 94% overall and 99.11% across the deterministic domain, tools, workflow, persistence and scoring modules. The paid live test was skipped.
+The local verification run passed 25 offline backend tests and two Chromium operator tests. Backend line coverage measured 94% overall and 99.11% across the deterministic domain, tools, workflow, persistence and scoring modules. The paid live test was skipped. The operator suite has since grown to three Chromium tests, including a digital twin replay.
 
 The GitHub Actions workflow installs both lockfiles, checks reproducible dataset generation, runs Ruff and pytest, type-checks TypeScript and builds the frontend.
 
@@ -171,4 +177,4 @@ A deterministic ticket-request step invokes a native approval-required SDK funct
 - Confidence is a qualitative assessment. Citation integrity, deterministic support checks and critic review cannot prove that every natural-language claim follows from the evidence.
 - A future Google ADK adapter can implement the same application protocol and reuse the tools, contracts, API and evaluator. V1 ships the OpenAI SDK adapter.
 
-See the [architecture notes](docs/architecture.md), [decision records](docs/adr), [implementation checklist](docs/implementation-plan.md) and [contributor commands](CLAUDE.md).
+See the [architecture notes](docs/architecture.md), [decision records](docs/adr), [implementation checklist](docs/implementation-plan.md), [design system](DESIGN.md) and [contributor commands](CLAUDE.md).
