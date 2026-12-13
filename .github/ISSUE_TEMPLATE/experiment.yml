@@ -1,0 +1,20 @@
+name: Physical AI experiment
+description: Suggest an improvement, public dataset or testable hypothesis.
+body:
+  - type: textarea
+    id: question
+    attributes:
+      label: What decision or measurement would this improve?
+      placeholder: Can a temperature correction reduce false alarms on healthy pumps?
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: What evidence could we use?
+      description: Link public sources and their licenses. Never attach private telemetry or work orders.
+  - type: textarea
+    id: evaluation
+    attributes:
+      label: How could we measure success?
+      description: Suggest a baseline, a metric and a way to test unseen cases.

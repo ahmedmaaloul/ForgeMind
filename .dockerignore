@@ -10,3 +10,8 @@
 **/.pytest_cache
 **/*.db*
 **/*.tsbuildinfo
+
+runtime/
+**/*.sqlite*
+**/test-results/
+**/playwright-report/

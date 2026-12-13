@@ -1,37 +1,63 @@
 name: ForgeMind checks
-on: [push, pull_request]
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  merge_group:
+  workflow_dispatch:
+
 permissions:
   contents: read
+
+concurrency:
+  group: checks-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  MOCK_MODE: "true"
+  NEXT_TELEMETRY_DISABLED: "1"
+
 jobs:
   backend:
+    name: Python and datasets
     runs-on: ubuntu-latest
-    env:
-      MOCK_MODE: "true"
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: backend
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-python@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
-      # setup-uv publishes no major tags since v8; its release tags are immutable.
-      - uses: astral-sh/setup-uv@v10.4.2
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           version: "0.13.9"
-      - run: uv sync --frozen
-        working-directory: backend
-      - run: uv run ruff check . && uv run ruff format --check .
-        working-directory: backend
-      - run: uv run pytest --cov=forgemind --cov-report=term-missing
-        working-directory: backend
-      - run: python datasets/generate.py && git diff --exit-code -- datasets benchmarks/ground-truth.json
-      - run: docker compose config --quiet
+      - run: uv sync --locked
+      - run: uv run --locked ruff check .
+      - run: uv run --locked ruff format --check .
+      - run: uv run --locked pytest -m "not live" --cov=forgemind --cov-report=term-missing
+      - name: Reproduce the seeded cases and answers
+        working-directory: .
+        run: |
+          python datasets/generate.py
+          git diff --exit-code -- datasets benchmarks/ground-truth.json
+
   frontend:
+    name: TypeScript and production build
     runs-on: ubuntu-latest
+    timeout-minutes: 12
     defaults:
       run:
         working-directory: frontend
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: "24"
           cache: npm
@@ -39,61 +65,58 @@ jobs:
       - run: npm ci
       - run: npm run typecheck
       - run: npm run build
-  e2e:
+
+  integration:
+    name: Docker and Chromium
     runs-on: ubuntu-latest
-    env:
-      MOCK_MODE: "true"
-      DATABASE_URL: sqlite:////tmp/forgemind-e2e.db
+    timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-python@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          python-version: "3.12"
-      - uses: astral-sh/setup-uv@v10.4.2
-        with:
-          version: "0.13.9"
-      - run: uv sync --frozen
-        working-directory: backend
-      - uses: actions/setup-node@v7
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: "24"
           cache: npm
           cache-dependency-path: frontend/package-lock.json
-      - run: npm ci && npx playwright install --with-deps chromium && npm run build
-        working-directory: frontend
-      - name: Start the offline API and the production frontend
+      - name: Start the same offline stack as a fresh clone
         run: |
-          (cd backend && PYTHONPATH=src uv run uvicorn forgemind.api.main:app --port 8000 > ../api.log 2>&1 &)
-          (cd frontend && npx next start -p 3000 > ../web.log 2>&1 &)
-          for i in $(seq 90); do
-            curl -sf http://127.0.0.1:8000/health > /dev/null && curl -sf http://127.0.0.1:3000 > /dev/null && exit 0
-            sleep 1
-          done
-          cat api.log web.log
-          exit 1
-      - run: npm run test:e2e
+          docker compose config --quiet
+          docker compose up --build --wait --wait-timeout 90
+      - name: Verify the API through the web proxy
+        run: |
+          curl --retry 10 --retry-connrefused --retry-delay 1 --max-time 10 -fsS http://127.0.0.1:3000/health |
+            jq -e '.status == "ok" and .mock == true and .model == "offline"'
+      - name: Run browser tests against the containers
         working-directory: frontend
-      - if: failure()
-        uses: actions/upload-artifact@v7
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+          npm run test:e2e -- --forbid-only
+      - name: Collect service logs
+        if: failure()
+        run: docker compose logs --no-color > compose.log
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
         with:
-          name: e2e-results
+          name: browser-failures
+          retention-days: 5
           path: |
             frontend/test-results
-            api.log
-            web.log
-  docker:
+            compose.log
+      - name: Remove the disposable stack
+        if: always()
+        run: docker compose down --volumes
+
+  gate:
+    name: ForgeMind CI
+    needs: [backend, frontend, integration]
+    if: always()
     runs-on: ubuntu-latest
+    timeout-minutes: 2
+    permissions: {}
     steps:
-      - uses: actions/checkout@v7
-      - run: docker compose build
-      - run: docker compose up -d --wait
-      - name: Both services answer the way a fresh clone does
-        run: |
-          for i in $(seq 60); do
-            curl -sf http://127.0.0.1:8000/health > /dev/null && curl -sf http://127.0.0.1:3000 > /dev/null && exit 0
-            sleep 1
-          done
-          docker compose logs
-          exit 1
-      - if: always()
-        run: docker compose down -v
+      - name: Require every check to pass
+        env:
+          RESULTS: ${{ toJSON(needs.*.result) }}
+        run: jq -e 'length == 3 and all(. == "success")' <<< "$RESULTS"

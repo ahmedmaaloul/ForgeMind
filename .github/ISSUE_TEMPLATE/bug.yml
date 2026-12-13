@@ -1,0 +1,27 @@
+name: Bug report
+description: Report a reproducible problem with the console, a calculation or setup.
+body:
+  - type: markdown
+    attributes:
+      value: This issue will be public. Use the included datasets or synthetic readings. Remove credentials, private logs and site details.
+  - type: input
+    id: version
+    attributes:
+      label: Version and environment
+      placeholder: Commit, operating system, Docker or local setup, browser if relevant
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Steps to reproduce
+      description: Include the example asset, scenario or cycle where possible.
+    validations:
+      required: true
+  - type: textarea
+    id: behavior
+    attributes:
+      label: Expected and observed results
+      description: Include units for measurements or cost estimates.
+    validations:
+      required: true
