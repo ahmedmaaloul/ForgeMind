@@ -77,7 +77,11 @@ export interface EventRow {
   actor: string;
   detail: string;
 }
+export interface TrendAnalysis {
+  trends: Record<string, { reference: number; recent: number; direction: string }>;
+}
 export interface Series {
+  analysis?: TrendAnalysis;
   equipment_id: string;
   units: Record<string, string>;
   samples: Record<string, number | null>[];
@@ -96,6 +100,7 @@ export interface ImportedWindow extends Series {
   rows: number;
   ignored_columns: string[];
   file_name: string;
+  csv: string;
 }
 export interface Summary {
   mode: string;

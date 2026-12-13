@@ -12,6 +12,7 @@ Status = Literal["queued", "running", "waiting_for_approval", "resuming", "compl
 Severity = Literal["nominal", "elevated", "critical"]
 Cause = Literal[
     "normal",
+    "pump_leakage",
     "bearing_degradation",
     "lubrication_failure",
     "cooling_degradation",
@@ -30,7 +31,7 @@ class Contract(BaseModel):
 
 
 class IndustrialIncident(Contract):
-    scenario_id: str = Field(pattern=r"^SC-\d{3}$")
+    scenario_id: str = Field(pattern=r"^(SC-\d{3}|(SBX|CSV)-[0-9a-f]{10}|RIG-\d{3}A?)$")
     equipment_id: str = Field(pattern=r"^[A-Z]{3}-\d{3}$")
     summary: str = Field(min_length=1, max_length=1500)
 
@@ -122,7 +123,14 @@ class ExecutionMetrics(Contract):
     estimated_cost_usd: float | None = None
 
 
+class Window(Contract):
+    source: Literal["simulator", "import", "rig"]
+    samples: list[dict[str, float | None]]
+    analysis: dict
+
+
 class InvestigationState(Contract):
+    window: Window | None = None
     id: str = Field(default_factory=lambda: uuid4().hex)
     incident: IndustrialIncident
     mode: Mode

@@ -252,6 +252,8 @@ A near-neutral Apple-grey palette with a single cool aqua accent and system stat
 
 ## Layout
 
+The home page has its own navigation row with an “Open console” link straight to the fleet. Reserve the sidebar and phone tab bar for the console. Pair the opening question with the original Blender render of the motor. Keep the vibration reading’s leader line aligned with the exposed bearing as the image scales. Playing or scrubbing the replay below updates the reading.
+
 A fixed 232px source-list sidebar on screens at least 48rem wide, full viewport height, with content offset by the same width. Content sits in a centred column of at most 1280px with 40px side padding and a 48px top (16px and 24px on phones, with 112px of bottom room for the tab bar). Pages open with the large-title header (32px below it), then groups separated by 32px. Overview and Twin use a two-column grid at `xl`: a wide primary column (1.7fr, or the flexible stage) and a 300-340px secondary column.
 
 Rows inside groups use 16px horizontal and 14px vertical padding; group headings sit 8px above their container, inset 4px. Hero and card interiors use 24px (32px from `sm`).

@@ -1,6 +1,7 @@
 "use client";
+import Link from "next/link";
 import dynamic from "next/dynamic";
-import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
   Download,
@@ -47,6 +48,7 @@ import {
   textTone,
   type Tone,
 } from "@/components/common";
+import { InvestigateWindow } from "@/components/investigate-window";
 import { FaultTimeline } from "@/components/timeline";
 import { softwareWebGL } from "./gpu";
 
@@ -217,6 +219,8 @@ export default function TwinView() {
   const source: Source =
     SOURCES.find((x) => x.value === params.get("source"))?.value ?? "recorded";
   const simulator = source === "simulator";
+  const sample = params.get("sample");
+  const replayId = source === "recorded" ? params.get("run") : null;
   const [imported, setImported] = useState<ImportedWindow | null>(null),
     [problems, setProblems] = useState<ImportProblem[]>([]),
     [uploading, setUploading] = useState(false);
@@ -247,12 +251,23 @@ export default function TwinView() {
     if (source !== "recorded" || !asset || !scenarioId) return;
     let active = true;
     setSeries(null);
-    api<Series>(`/equipment/${asset.id}/sensors?scenario_id=${scenarioId}`)
+    const request = replayId
+      ? api<{ incident: {equipment_id: string}; window: Pick<Series, "samples" | "analysis"> | null }>(
+          "/investigations/" + encodeURIComponent(replayId),
+        ).then((run) => {
+          if (!run.window || run.incident.equipment_id !== asset.id) throw Error("Saved readings unavailable");
+          return { ...run.window, equipment_id: asset.id, units: {
+            vibration: "mm/s", temperature: "°C", pressure: "bar", power: "kW", speed: "rpm",
+          }};
+        })
+      : api<Series>(`/equipment/${asset.id}/sensors?scenario_id=${scenarioId}`);
+    request
       .then((s) => {
         if (!active) return;
         setSeries(s);
-        // Open on the most telling moment: the end of the window.
-        setT(s.samples.length - 1);
+        const position = sample === null ? -1 : Number(sample);
+        setT(Number.isInteger(position) && position >= 0 && position < s.samples.length
+          ? position : s.samples.length - 1);
         setPlaying(false);
         setFocus(null);
       })
@@ -260,11 +275,21 @@ export default function TwinView() {
     return () => {
       active = false;
     };
-  }, [source, asset, scenarioId]);
+  }, [source, asset, scenarioId, replayId, sample]);
 
-  /** Simulate the chosen fault. Nothing is stored and agents never see it. */
+  // Ignore a late preview response if the operator changed equipment or source.
+  const previewVersion = useRef(0);
+  useEffect(() => {
+    previewVersion.current++;
+    setRunning(false);
+    setUploading(false);
+    setError("");
+  }, [source, asset, replayId]);
+
+  /** The preview stays separate from a saved investigation. */
   async function runSimulation(replay: boolean) {
     if (!asset) return;
+    const version = ++previewVersion.current;
     setRunning(true);
     setError("");
     try {
@@ -279,30 +304,37 @@ export default function TwinView() {
           seed,
         }),
       });
+      if (version !== previewVersion.current) return;
       setSeries(w);
       setFocus(null);
       // A run replays from the start so the fault can be watched as it develops.
       setT(replay ? 0 : w.samples.length - 1);
       setPlaying(replay && !reducedMotion);
     } catch (e) {
-      setError(String(e));
+      if (version === previewVersion.current) setError(String(e));
     } finally {
-      setRunning(false);
+      if (version === previewVersion.current) setRunning(false);
     }
   }
   // Entering the simulator, or switching asset inside it, shows that asset's result.
   useEffect(() => {
-    if (simulator && asset) void runSimulation(false);
+    if (simulator && asset) {
+      setSeries(null);
+      void runSimulation(false);
+    }
     // Parameter changes wait for Run, so only the mode and asset trigger this.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [simulator, asset]);
-  const sandbox = simulator ? (series as SandboxWindow | null) : null;
+  const sandbox = simulator && series && "sandbox_id" in series && series.equipment_id === asset?.id
+    ? series as SandboxWindow : null;
 
   // Import shows the last file checked for this asset, or an empty stage until one is chosen.
   useEffect(() => {
     if (source !== "import") return;
     setProblems([]);
     setSeries(imported && imported.equipment_id === asset?.id ? imported : null);
+    setT(0);
+    setFocus(null);
     setPlaying(false);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [source, asset]);
@@ -316,14 +348,17 @@ export default function TwinView() {
       setProblems([{ row: null, column: null, message: "File is larger than 256 KB" }]);
       return;
     }
+    const version = ++previewVersion.current;
     setUploading(true);
     try {
+      const csv = await file.text();
       const response = await fetch("/api/v1/imports/telemetry", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ equipment_id: asset.id, csv: await file.text() }),
+        body: JSON.stringify({ equipment_id: asset.id, csv }),
       });
       const body = await response.json().catch(() => ({}));
+      if (version !== previewVersion.current) return;
       if (!response.ok) {
         setProblems(
           body.problems ?? [
@@ -332,16 +367,16 @@ export default function TwinView() {
         );
         return;
       }
-      const w: ImportedWindow = { ...body, file_name: file.name };
+      const w: ImportedWindow = { ...body, file_name: file.name, csv };
       setImported(w);
       setSeries(w);
       setFocus(null);
       setT(0);
       setPlaying(!reducedMotion);
     } catch (e) {
-      setError(String(e));
+      if (version === previewVersion.current) setError(String(e));
     } finally {
-      setUploading(false);
+      if (version === previewVersion.current) setUploading(false);
     }
   }
   async function downloadTemplate() {
@@ -398,6 +433,7 @@ export default function TwinView() {
   const overLimit = CHANNELS.filter((c) => readings[c].state === "over_limit");
 
   function select(nextAsset: string, nextScenario?: string, next: Source = source) {
+    setError("");
     const q = new URLSearchParams({ asset: nextAsset });
     if (nextScenario && next === "recorded") q.set("scenario", nextScenario);
     if (next !== "recorded") q.set("source", next);
@@ -436,7 +472,7 @@ export default function TwinView() {
   }, [togglePlay, last]);
 
   const description = asset
-    ? `3D model of ${asset.name} ${asset.id} at ${timeLabel(minute)} into ${simulator ? "a simulated window" : source === "import" ? "imported data" : `scenario ${scenarioId}`}. ` +
+    ? `3D model of ${asset.name} ${asset.id} at ${timeLabel(minute)} into ${replayId ? "a saved investigation" : simulator ? "a simulated window" : source === "import" ? "imported data" : `scenario ${scenarioId}`}. ` +
       (overLimit.length
         ? `Above limit: ${overLimit.join(", ")}.`
         : "All measured channels within limits.")
@@ -452,7 +488,7 @@ export default function TwinView() {
               ? `${asset.id} · ${asset.area} · Simulated`
               : source === "import"
                 ? `${asset.id} · ${asset.area} · Imported`
-                : `${asset.id} · ${asset.area} · ${scenarioId}`
+                : `${asset.id} · ${asset.area} · ${replayId ? "Saved investigation" : scenarioId}`
             : "Loading…"
         }
       >
@@ -471,7 +507,10 @@ export default function TwinView() {
             onChange={(v) => select(v)}
             options={assets.map((a) => ({ value: a.id, label: a.name }))}
           />
-          {source === "recorded" && (
+          {replayId && asset && (
+            <Button variant="outline" onClick={() => select(asset.id)}>Exit replay</Button>
+          )}
+          {source === "recorded" && !replayId && (
             <ChoiceSelect
               className="min-w-0 sm:w-32"
               label="Operating window"
@@ -535,7 +574,7 @@ export default function TwinView() {
                 disabled={!samples.length}
                 onClick={() =>
                   download(
-                    `${asset?.id ?? "window"}-${simulator ? "simulated" : source === "import" ? "imported" : scenarioId}.csv`,
+                    `${asset?.id ?? "window"}-${simulator ? "simulated" : source === "import" ? "imported" : replayId ? "saved" : scenarioId}.csv`,
                     toCsv(samples),
                   )
                 }
@@ -630,7 +669,7 @@ export default function TwinView() {
                 <p className="text-[13px] leading-relaxed text-muted-foreground">
                   A CSV with a <b className="font-medium text-foreground">minute</b> column and
                   vibration (mm/s), temperature (°C), pressure (bar), power (kW) and speed (rpm).
-                  Empty cells are missing readings. The server checks the file and stores nothing.
+                  Empty cells are missing readings. Previewing a file saves nothing. Limits are synthetic references.
                 </p>
                 <label className="cursor-pointer">
                   <input
@@ -685,8 +724,7 @@ export default function TwinView() {
                     {(series as ImportedWindow).file_name}.
                     {(series as ImportedWindow).ignored_columns.length > 0 &&
                       ` Ignored columns: ${(series as ImportedWindow).ignored_columns.join(", ")}.`}{" "}
-                    Imported data is not part of the 25 benchmark scenarios and is never sent to the
-                    agents.
+                    Only the five channels and elapsed time are saved when you investigate.
                   </p>
                 )}
               </div>
@@ -737,6 +775,13 @@ export default function TwinView() {
                   <Play className="fill-current" />
                   {running ? "Simulating…" : "Run simulation"}
                 </Button>
+                {sandbox && !running && !["signal_dropout", "transducer_drift"].includes(sandbox.fault) && (
+                  <Button asChild variant="outline" className="rounded-full">
+                    <Link href={`/planning?equipment_id=${sandbox.equipment_id}&fault=${sandbox.fault}&severity=${sandbox.severity}&onset_minute=${sandbox.onset_minute}&seed=${sandbox.seed}`}>
+                      Compare maintenance costs
+                    </Link>
+                  </Button>
+                )}
                 {sandbox && "fault" in sandbox && (
                   <p className="text-[12px] leading-relaxed text-muted-foreground">
                     {sandbox.fault === "none"
@@ -747,9 +792,38 @@ export default function TwinView() {
                         ).toLowerCase()} ${faultLabel(sandbox.fault).toLowerCase()} from ${timeLabel(
                           sandbox.onset_minute,
                         )}, seed ${sandbox.seed}.`}{" "}
-                    Simulated windows are not part of the 25 benchmark scenarios and are never
-                    sent to the agents.
+                    Investigators receive the readings without the fault settings.
                   </p>
+                )}
+              </div>
+            </Group>
+          )}
+          {series && series.equipment_id === asset?.id && series.analysis && (
+            <Group title="Trend check">
+              <div className="grid gap-3 p-4">
+                <p className="text-[13px] leading-relaxed text-muted-foreground">
+                  Compare the first 16 readings with the final 6. Changes can appear before a limit is crossed.
+                </p>
+                {Object.keys(series.analysis.trends).length === 0 && (
+                  <p className="text-sm">At least 22 readings with usable endpoints are needed.</p>
+                )}
+                {Object.entries(series.analysis.trends).map(([name, v]) => (
+                  <div className="flex flex-wrap items-center justify-between gap-1 text-[13px]" key={name}>
+                    <span>{cap(name)} · {v.direction}</span>
+                    <span className="tabular text-muted-foreground">
+                      {fmtUnit(v.reference, units[name])} to {fmtUnit(v.recent, units[name])} {units[name]}
+                    </span>
+                  </div>
+                ))}
+                {sandbox && (
+                  <InvestigateWindow disabled={running} input={{
+                    equipment_id: sandbox.equipment_id, fault: sandbox.fault, severity: sandbox.severity,
+                    onset_minute: sandbox.onset_minute, seed: sandbox.seed,
+                  }} />
+                )}
+                {source === "import" && series === imported && imported && (
+                  <InvestigateWindow disabled={uploading || problems.length > 0}
+                    input={{ equipment_id: imported.equipment_id, csv: imported.csv }} />
                 )}
               </div>
             </Group>

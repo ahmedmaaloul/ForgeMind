@@ -1,2 +1,2 @@
-import Overview from "@/components/overview";
-export default Overview;
+import Home from "@/components/home";
+export default Home;

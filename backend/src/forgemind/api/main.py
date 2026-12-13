@@ -1,6 +1,7 @@
 import asyncio
 import json
 from contextlib import asynccontextmanager
+from typing import Literal
 
 from fastapi import FastAPI, Header, HTTPException, Query, Request
 from fastapi.exceptions import RequestValidationError
@@ -8,11 +9,24 @@ from fastapi.responses import JSONResponse, StreamingResponse
 
 from forgemind.application.config import Settings
 from forgemind.application.runtime import runtime
-from forgemind.contracts.api import CreateInvestigation, SandboxRequest, TelemetryImport
-from forgemind.domain.models import ApprovalDecision, IndustrialIncident, InvestigationState
+from forgemind.contracts.api import (
+    CreateInvestigation,
+    PlanningRequest,
+    RigRequest,
+    SandboxRequest,
+    TelemetryImport,
+    TwinPlan,
+    WindowInvestigation,
+)
+from forgemind.domain.models import ApprovalDecision, IndustrialIncident, InvestigationState, Window
+from forgemind.evaluation.kelmarsh import kelmarsh
 from forgemind.ingest import TelemetryProblem, import_id, parse_telemetry_csv
 from forgemind.observability import configure_logging
 from forgemind.simulation import sandbox_id, simulate
+from forgemind.simulation.hydraulics import rig, trial
+from forgemind.simulation.planning import compare
+from forgemind.simulation.prognostics import prognosis
+from forgemind.simulation.trends import trends
 
 
 def create_app(settings=None):
@@ -131,7 +145,11 @@ def create_app(settings=None):
         catalog = app.state.runtime.catalog
         if body.equipment_id not in catalog.equipment:
             raise HTTPException(404, "Unknown equipment")
+        samples = simulate(
+            body.equipment_id, body.fault, body.severity, body.onset_minute, body.seed
+        )
         return {
+            "analysis": trends(samples),
             "sandbox_id": sandbox_id(
                 body.equipment_id, body.fault, body.severity, body.onset_minute, body.seed
             ),
@@ -141,9 +159,7 @@ def create_app(settings=None):
             "onset_minute": body.onset_minute,
             "seed": body.seed,
             "units": catalog.channels,
-            "samples": simulate(
-                body.equipment_id, body.fault, body.severity, body.onset_minute, body.seed
-            ),
+            "samples": samples,
         }
 
     @app.post(prefix + "/imports/telemetry")
@@ -160,6 +176,7 @@ def create_app(settings=None):
                 status_code=422,
             )
         return {
+            "analysis": trends(samples),
             "import_id": import_id(body.equipment_id, body.csv),
             "equipment_id": body.equipment_id,
             "units": catalog.channels,
@@ -167,6 +184,86 @@ def create_app(settings=None):
             "rows": len(samples),
             "ignored_columns": ignored,
         }
+
+    @app.get(prefix + "/maintenance/kelmarsh")
+    def maintenance_benchmark():
+        """Score real turbine stops against a later calendar year."""
+        return kelmarsh()
+
+    @app.post(prefix + "/planning")
+    def planning(body: PlanningRequest):
+        """Compare simulated operating policies without scheduling work."""
+        if (
+            isinstance(body.source, TwinPlan)
+            and body.source.equipment_id not in app.state.runtime.catalog.equipment
+        ):
+            raise HTTPException(404, "Unknown equipment")
+        try:
+            return compare(body)
+        except KeyError as exc:
+            raise HTTPException(404, "Unknown engine") from exc
+        except ValueError as exc:
+            raise HTTPException(422, str(exc)) from exc
+
+    @app.get(prefix + "/prognostics/{engine}")
+    def life_estimate(
+        engine: int, cycle: int | None = None, mode: Literal["adaptive", "fleet"] = "adaptive"
+    ):
+        try:
+            return prognosis(engine, cycle, mode)
+        except KeyError as exc:
+            raise HTTPException(404, "Unknown engine") from exc
+        except ValueError as exc:
+            raise HTTPException(422, str(exc)) from exc
+
+    @app.get(prefix + "/hydraulics/{cycle}")
+    def hydraulics(cycle: int, adaptive: bool = False):
+        try:
+            result = trial(cycle, adaptive)
+        except ValueError as exc:
+            raise HTTPException(404, str(exc)) from exc
+        return dict(
+            cycle=cycle,
+            count=len(rig()[0]["cases"]),
+            analysis=result,
+            validation=[
+                {key: fold[key] for key in ("dimension", "setting", "skipped", "scores")}
+                for fold in rig()
+            ],
+        )
+
+    @app.post(prefix + "/investigations/window", status_code=202, response_model=InvestigationState)
+    async def investigate_window(body: WindowInvestigation):
+        if not cfg.mock_mode and not body.allow_live:
+            raise HTTPException(409, "Authorize the configured model to receive measurements")
+        request = body.window
+        if isinstance(request, RigRequest):
+            analysis = hydraulics(request.cycle, request.adaptive)["analysis"]
+            samples = [
+                {key: row[key] for key in ("second", "pressure", "flow")}
+                for row in analysis["points"]
+            ]
+            source, equipment, key = "rig", "RIG-001", f"RIG-{request.cycle:03d}"
+            if request.adaptive:
+                key += "A"
+            summary = "Experimental hydraulic rig. Check measured flow against the pressure model. Service records are unavailable."
+        elif isinstance(request, TelemetryImport):
+            result = import_telemetry(request)
+            if isinstance(result, JSONResponse):
+                return result
+            source, equipment, key = "import", request.equipment_id, result["import_id"]
+            samples, analysis = result["samples"], result["analysis"]
+            summary = "Imported telemetry. Limits are synthetic references. Service records and equipment calibration are unavailable."
+        else:
+            result = sandbox(request)
+            source, equipment, key = "simulator", request.equipment_id, result["sandbox_id"]
+            samples, analysis = result["samples"], result["analysis"]
+            summary = "Blind simulation. Infer possible causes from readings alone. Service records are unavailable."
+        return start(
+            IndustrialIncident(scenario_id=key, equipment_id=equipment, summary=summary),
+            body.mode,
+            Window(source=source, samples=samples, analysis=analysis),
+        )
 
     @app.post(prefix + "/investigations", status_code=202, response_model=InvestigationState)
     async def create(body: CreateInvestigation):
@@ -176,13 +273,21 @@ def create_app(settings=None):
             raise HTTPException(404, "Scenario not found")
         if body.equipment_id and body.equipment_id != case["equipment_id"]:
             raise HTTPException(422, "Equipment does not match scenario")
-        s = InvestigationState(
-            incident=IndustrialIncident(
+        return start(
+            IndustrialIncident(
                 scenario_id=case["id"],
                 equipment_id=case["equipment_id"],
                 summary=body.summary or case["summary"],
             ),
-            mode=body.mode,
+            body.mode,
+        )
+
+    def start(incident, mode, window=None):
+        service = app.state.runtime
+        s = InvestigationState(
+            incident=incident,
+            window=window,
+            mode=mode,
             mock=cfg.mock_mode,
             model="offline" if cfg.mock_mode else cfg.openai_model,
         )
@@ -192,7 +297,11 @@ def create_app(settings=None):
         task.add_done_callback(tasks.discard)
         return s
 
-    @app.get(prefix + "/investigations", response_model=list[InvestigationState])
+    @app.get(
+        prefix + "/investigations",
+        response_model=list[InvestigationState],
+        response_model_exclude={"__all__": {"window"}},
+    )
     def investigations():
         return sorted(app.state.runtime.store.list(), key=lambda s: s.started_at, reverse=True)
 

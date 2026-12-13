@@ -13,6 +13,7 @@ from forgemind.domain.models import (
     DiagnosticHypothesis,
     InvestigationPlan,
 )
+from forgemind.engines.openai.window_diagnosis import screen
 
 SPECIALISTS = {"sensor": sensor, "knowledge": knowledge, "maintenance": maintenance}
 
@@ -24,7 +25,7 @@ def review(draft: Diagnosis, evidence) -> CriticVerdict:
     reasons = []
     if "normal" in causes and (readings.get("channels") or readings.get("missing")):
         reasons.append("Reconcile the nominal diagnosis with abnormal or missing channels.")
-    if "pressure" in readings.get("channels", []) and not draft.contradictory_evidence:
+    if "pressure" in readings.get("channels", []) and not draft.contradictory_evidence and not gap:
         reasons.append("Cross-check the independent reference gauge.")
     return CriticVerdict(
         verdict="needs_revision" if reasons else "insufficient_evidence" if gap else "accepted",
@@ -50,6 +51,8 @@ def review(draft: Diagnosis, evidence) -> CriticVerdict:
 def diagnose(evidence) -> Diagnosis:
     by_tool = {e.tool: e for e in evidence.values()}
     sensor_record = by_tool["detect_anomalies"]
+    if "trends" in sensor_record.values or "mean_residual" in sensor_record.values:
+        return screen(sensor_record)
     history = by_tool["get_maintenance_history"]
     schedule = by_tool["check_maintenance_schedule"]
     manual = by_tool["get_known_failure_modes"]
@@ -172,7 +175,17 @@ class OfflineModel(Model):
             records = [e for e in self.state.evidence.values() if e.source == self.phase]
             claims = []
             for e in records:
-                if e.tool == "detect_anomalies":
+                if e.values.get("available") is False:
+                    if e.tool != "get_maintenance_history":
+                        continue
+                    message = "No service records were supplied."
+                elif "interpretation" in e.values:
+                    if e.tool != "get_known_failure_modes":
+                        continue
+                    message = e.values["interpretation"]
+                elif e.tool == "detect_anomalies" and "mean_residual" in e.values:
+                    message = f"Mean flow was {e.values['mean_flow']:.3f} L/min against an expected {e.values['mean_expected']:.3f} L/min."
+                elif e.tool == "detect_anomalies":
                     detail = ", ".join(e.values["channels"]) or "none"
                     message = f"Channels exceeding limits: {detail}. Missing channels: {', '.join(e.values['missing']) or 'none'}."
                 elif e.tool == "search_technical_documents":

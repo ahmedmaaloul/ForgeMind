@@ -97,7 +97,7 @@ class Harness:
         return function_tool(
             search if is_search else read,
             name_override=name,
-            description_override=f"{name.replace('_', ' ')} for the current simulated asset and window.",
+            description_override=f"{name.replace('_', ' ')} for the current asset and window.",
             failure_error_function=search_error if is_search else None,
         )
 

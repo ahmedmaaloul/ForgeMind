@@ -44,7 +44,9 @@ class SDKEngine:
             state,
             self.cfg,
             self.store,
-            self.catalog.scope(state.incident.scenario_id, state.incident.equipment_id),
+            self.catalog.scope(
+                state.incident.scenario_id, state.incident.equipment_id, state.window
+            ),
             self.client,
             self.slots,
             self.specialist_slots,

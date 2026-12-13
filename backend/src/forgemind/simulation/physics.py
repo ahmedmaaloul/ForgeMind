@@ -80,6 +80,41 @@ def sandbox_id(equipment_id: str, fault: str, severity: float, onset: int, seed:
     return "SBX-" + sha256(key.encode()).hexdigest()[:10]
 
 
+def operating_point(
+    fault: Fault, s: float, x: float, load: float, temperature: float, lag: float
+) -> dict[str, float]:
+    """Noise free response at severity s and fault progress x for one thermal step."""
+    wear = 2.0 * s * x**1.6 if fault == "bearing_degradation" else 0.0
+    friction = 1.1 * s * x**1.4 if fault == "lubrication_failure" else 0.0
+    misalign = s * x if fault == "misalignment" else 0.0
+    fouling = 1.2 * s * x if fault == "cooling_degradation" else 0.0
+    drift = 0.6 * s * x if fault == "transducer_drift" else 0.0
+
+    speed = NOMINAL["speed"] * (1 - 0.01 * (load - 1) - 0.02 * friction - 0.005 * wear)
+    ratio = speed / NOMINAL["speed"]
+    power = NOMINAL["power"] * load * ratio * (1 + 0.7 * misalign + 0.12 * friction + 0.04 * wear)
+    # Heat input relative to nominal: part of the extra electrical loss heats the
+    # housing, friction and worn bearings add heat directly, and fouling raises
+    # the thermal resistance between the housing and the coolant.
+    heat = 1 + 0.5 * (power / NOMINAL["power"] - 1) + friction + 0.08 * wear
+    steady = AMBIENT_C + (NOMINAL["temperature"] - AMBIENT_C) * heat * (1 + fouling)
+    temperature += (steady - temperature) * lag
+    vibration = (
+        NOMINAL["vibration"]
+        * math.sqrt(max(load, 0.5))
+        * (1 + wear + 1.3 * friction + 1.6 * misalign * load)
+    )
+    true_pressure = NOMINAL["pressure"] * ratio**2 * (1 + 0.02 * (load - 1))
+
+    return {
+        "temperature": temperature,
+        "vibration": vibration,
+        "pressure": true_pressure * (1 + drift),
+        "power": power,
+        "speed": speed,
+    }
+
+
 def simulate(
     equipment_id: str,
     fault: Fault = "none",
@@ -103,39 +138,10 @@ def simulate(
     for k in range(SAMPLES):
         minute = k * STEP_MINUTES
         x = progress(minute, onset_minute)
-        wear = 2.0 * s * x**1.6 if fault == "bearing_degradation" else 0.0
-        friction = 1.1 * s * x**1.4 if fault == "lubrication_failure" else 0.0
-        misalign = s * x if fault == "misalignment" else 0.0
-        fouling = 1.2 * s * x if fault == "cooling_degradation" else 0.0
-        drift = 0.6 * s * x if fault == "transducer_drift" else 0.0
-
         # A slow duty cycle with small random load changes.
         load = 1 + 0.04 * math.sin(2 * math.pi * minute / 240) + rng.gauss(0, 0.01)
-        speed = NOMINAL["speed"] * (1 - 0.01 * (load - 1) - 0.02 * friction - 0.005 * wear)
-        ratio = speed / NOMINAL["speed"]
-        power = (
-            NOMINAL["power"] * load * ratio * (1 + 0.7 * misalign + 0.12 * friction + 0.04 * wear)
-        )
-        # Heat input relative to nominal: part of the extra electrical loss heats the
-        # housing, friction and worn bearings add heat directly, and fouling raises
-        # the thermal resistance between the housing and the coolant.
-        heat = 1 + 0.5 * (power / NOMINAL["power"] - 1) + friction + 0.08 * wear
-        steady = AMBIENT_C + (NOMINAL["temperature"] - AMBIENT_C) * heat * (1 + fouling)
-        temperature += (steady - temperature) * lag
-        vibration = (
-            NOMINAL["vibration"]
-            * math.sqrt(max(load, 0.5))
-            * (1 + wear + 1.3 * friction + 1.6 * misalign * load)
-        )
-        true_pressure = NOMINAL["pressure"] * ratio**2 * (1 + 0.02 * (load - 1))
-
-        physical = {
-            "temperature": temperature,
-            "vibration": vibration,
-            "pressure": true_pressure * (1 + drift),
-            "power": power,
-            "speed": speed,
-        }
+        physical = operating_point(fault, s, x, load, temperature, lag)
+        temperature = physical["temperature"]
         row: dict[str, float | None] = {"minute": minute}
         for channel, value in physical.items():
             noisy = value * (1 + rng.gauss(0, NOISE[channel]))

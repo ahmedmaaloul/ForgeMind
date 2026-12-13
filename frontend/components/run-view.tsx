@@ -252,11 +252,16 @@ function ReportBody({
               Assessed severity: {human(r.severity)}
             </span>
             <Link
-              href={`/twin?asset=${run.incident.equipment_id}&scenario=${run.incident.scenario_id}`}
+              href={run.incident.scenario_id.startsWith("RIG-")
+                ? "/hydraulics?cycle=" + Number(run.incident.scenario_id.slice(4, 7)) +
+                  (run.incident.scenario_id.endsWith("A") ? "&adaptive=true" : "")
+                : run.incident.scenario_id.startsWith("SC-")
+                  ? `/twin?asset=${run.incident.equipment_id}&scenario=${run.incident.scenario_id}`
+                  : `/twin?asset=${run.incident.equipment_id}&run=${run.id}`}
               className="ml-auto inline-flex items-center gap-1 text-[14px] text-primary hover:underline"
             >
               <Box className="size-4" />
-              View in 3D
+              {run.incident.scenario_id.startsWith("RIG-") ? "View cycle" : "View in 3D"}
             </Link>
           </div>
           <p className="text-[15px] leading-relaxed">{r.incident_summary}</p>

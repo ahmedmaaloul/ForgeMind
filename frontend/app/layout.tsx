@@ -4,9 +4,9 @@ import "./globals.css";
 import Shell from "@/components/shell";
 import { TooltipProvider } from "@/components/ui/tooltip";
 export const metadata = {
-  title: "ForgeMind · Industrial intelligence",
+  title: "ForgeMind · Equipment diagnostics and maintenance planning",
   description:
-    "Investigate simulated equipment anomalies with evidence-grounded agents.",
+    "Replay equipment readings, investigate faults and compare maintenance costs in a local workspace.",
 };
 export default function Layout({ children }: { children: React.ReactNode }) {
   return (

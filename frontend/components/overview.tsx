@@ -89,14 +89,14 @@ export default function Overview() {
     limit = asset?.thresholds[channel];
   const over = latest !== undefined && limit !== undefined && latest > limit;
   const pending = runs.filter((x) => x.status === "waiting_for_approval").length,
-    attention = assets.filter((x) => x.severity !== "nominal").length;
+    attention = assets.filter((x) => assetTone(x) !== "ok").length;
   return (
     <>
       <PageHeader
-        title="Fleet"
+        title="Fleet overview"
         detail={
           assets.length
-            ? `${attention} of ${assets.length} assets need attention · ${runs.length} investigation${runs.length === 1 ? "" : "s"}${pending ? ` · ${pending} awaiting approval` : ""}`
+            ? `Simulated fleet · ${attention} of ${assets.length} assets need attention${pending ? ` · ${pending} awaiting approval` : ""}`
             : "Loading the fleet…"
         }
       >
@@ -132,7 +132,7 @@ export default function Overview() {
           <div className="flex flex-wrap items-end gap-x-5 gap-y-3 px-6 pt-5 sm:px-8">
             <p className="flex items-baseline gap-1.5">
               <strong className="text-[56px] leading-none font-semibold tracking-[-0.035em] tabular">
-                {latest === undefined ? "—" : fmtUnit(latest, unit)}
+                {latest === undefined ? "…" : fmtUnit(latest, unit)}
               </strong>
               <span className="text-[20px] font-medium text-muted-foreground">{unit}</span>
             </p>
@@ -142,15 +142,16 @@ export default function Overview() {
                   {over ? "Above" : "Within"} limit of {fmtUnit(limit ?? 0, unit)} {unit}
                 </Pill>
                 <span className="text-[13px] text-muted-foreground">
-                  Latest reading, {timeLabel(points.at(-1)?.minute ?? 0)} into the window
+                  Last sample at {timeLabel(points.at(-1)?.minute ?? 0)}
                 </span>
               </div>
             )}
           </div>
           {/* One row always: on phones the control scrolls sideways instead of wrapping. */}
-          <div className="overflow-x-auto px-6 pt-6 [scrollbar-width:none] sm:px-8">
+          <div className="overflow-x-auto px-4 pt-6 [scrollbar-width:none] sm:px-8">
             <Segmented
               label="Sensor channel"
+              className="max-sm:[&_button]:px-1.5 max-sm:[&_button]:text-[12px]"
               value={channel}
               onChange={(v) => setChannel(v as Channel)}
               options={CHANNELS.map((c) => ({ value: c, label: cap(c) }))}
@@ -223,7 +224,7 @@ export default function Overview() {
           </div>
           <div className="flex flex-wrap items-center justify-between gap-3 px-6 pt-3 pb-5 sm:px-8">
             <span className="text-[13px] text-muted-foreground">
-              8 hours · one reading every 10 minutes
+              {points.length} samples · 10 minute intervals
             </span>
             {asset && (
               <Link
@@ -324,7 +325,7 @@ export default function Overview() {
             </ul>
             {assets.some((a) => assetTone(a) === "ok") && (
               <p className="border-t px-4 py-3 text-[13px] text-muted-foreground">
-                Normal:{" "}
+                Within limits ·{" "}
                 {assets
                   .filter((a) => assetTone(a) === "ok")
                   .map((a) => a.name)
@@ -365,7 +366,7 @@ export default function Overview() {
             ) : (
               <Empty
                 title="No investigations yet"
-                detail="Start one on an asset that needs attention. Agent findings and the approval appear here."
+                detail="Start with a reading above its limit."
               />
             )}
           </Group>

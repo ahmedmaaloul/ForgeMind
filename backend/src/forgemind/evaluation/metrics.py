@@ -12,16 +12,28 @@ def supports(hypothesis, evidence):
     if readings is None:
         return False
     channels = set(readings["channels"])
+    changes = readings.get("trends", {})
+    channels.update(k for k, v in changes.items() if v["direction"] == "rising")
     gauge = values.get("get_maintenance_history", {})
     match hypothesis.cause:
+        case "pump_leakage":
+            return "flow" in channels and readings.get("low_flow") is True
         case "normal":
-            return not channels and not readings["missing"]
+            return (
+                not channels
+                and not readings["missing"]
+                and all(v["direction"] == "steady" for v in changes.values())
+            )
         case "bearing_degradation":
             return "vibration" in channels
         case "lubrication_failure":
-            return {"temperature", "vibration"} <= channels and values.get(
-                "check_maintenance_schedule", {}
-            ).get("overdue", False)
+            return {"temperature", "vibration"} <= channels and (
+                values.get("check_maintenance_schedule", {}).get("overdue", False)
+                or all(
+                    changes.get(k, {}).get("direction") == "rising"
+                    for k in ("temperature", "vibration")
+                )
+            )
         case "misalignment":
             return {"vibration", "power"} <= channels
         case "cooling_degradation":

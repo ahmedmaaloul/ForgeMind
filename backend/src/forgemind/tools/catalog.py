@@ -5,7 +5,7 @@ from pathlib import Path
 from statistics import correlation, mean, pstdev
 
 from forgemind.application.config import ROOT
-from forgemind.domain.models import Evidence
+from forgemind.domain.models import Evidence, Window
 
 MAX_QUERY_LENGTH = 160
 
@@ -45,7 +45,21 @@ class Catalog:
         if len(self.documents) != len(data["documents"]):
             raise ValueError("Technical document failed corpus integrity check")
 
-    def scope(self, scenario_id: str, equipment_id: str) -> "CaseTools":
+    def scope(
+        self, scenario_id: str, equipment_id: str, window: Window | None = None
+    ) -> "CaseTools | RigTools":
+        if window:
+            if window.source == "rig":
+                return RigTools(scenario_id, window)
+            return CaseTools(
+                self,
+                dict(
+                    id=scenario_id,
+                    equipment_id=equipment_id,
+                    samples=window.samples,
+                    analysis=window.analysis,
+                ),
+            )
         case = self.scenarios.get(scenario_id)
         if case is None or case["equipment_id"] != equipment_id:
             raise ValueError("Unknown scenario or mismatched equipment")
@@ -81,11 +95,23 @@ class CaseTools:
     def read(self, role: str, name: str, query: str = "") -> Evidence:
         if name not in TOOLS.get(role, ()) or len(query) > MAX_QUERY_LENGTH:
             raise ValueError("Invalid tool or query")
-        m = self.case["maintenance"]
+        if role == "maintenance" and "maintenance" not in self.case:
+            return unavailable(self.case["id"], name)
+        m = self.case.get("maintenance")
         abnormal = [k for k, v in self.stats.items() if v["excursions"]]
         match name:
             case "get_sensor_history":
-                payload = {"samples": self.case["samples"][::4], "units": self.catalog.channels}
+                samples = self.case["samples"]
+                if "analysis" in self.case:
+                    # Bound model input while retaining both ends of a custom window.
+                    n = min(len(samples), 24)
+                    history = [samples[round(i * (len(samples) - 1) / (n - 1))] for i in range(n)]
+                else:
+                    history = samples[::4]
+                payload = {
+                    "samples": history,
+                    "units": self.catalog.channels,
+                }
             case "calculate_sensor_statistics":
                 payload = self.stats
             case "detect_anomalies":
@@ -106,6 +132,8 @@ class CaseTools:
                     ],
                     "correlations": pairs,
                 }
+                if "analysis" in self.case:
+                    payload.update(self.case["analysis"], units=self.catalog.channels)
             case "compare_operating_thresholds":
                 payload = {
                     k: {"peak": v["peak"], "limit": v["limit"]} for k, v in self.stats.items()
@@ -145,6 +173,65 @@ class CaseTools:
         suffix = "-" + sha256(query.encode()).hexdigest()[:10] if query else ""
         return Evidence(
             id=f"{self.case['id']}/{name}{suffix}",
+            source=role,
+            tool=name,
+            summary=name.replace("_", " ").capitalize(),
+            values=payload,
+        )
+
+
+def unavailable(key, name):
+    return Evidence(
+        id=f"{key}/{name}",
+        source="maintenance",
+        tool=name,
+        summary="No service records supplied",
+        values={"available": False},
+    )
+
+
+class RigTools:
+    """The rig has its own instruments and no connection to simulated asset records."""
+
+    def __init__(self, key, window):
+        self.key, self.window = key, window
+
+    def read(self, role, name, query=""):
+        if name not in TOOLS.get(role, ()) or len(query) > MAX_QUERY_LENGTH:
+            raise ValueError("Invalid tool or query")
+        if role == "maintenance":
+            return unavailable(self.key, name)
+        analysis = self.window.analysis
+        units = {"flow": "L/min", "pressure": "bar", "second": "s"}
+        if role == "knowledge":
+            payload = dict(
+                units=units,
+                source="ZeMA hydraulic rig via UCI",
+                interpretation="An unusual flow deficit could reflect internal pump leakage, valve behaviour or operating conditions. Cooler changes can invalidate this reference. No service records or manufacturer limits.",
+            )
+        elif name == "get_sensor_history":
+            payload = dict(samples=self.window.samples, units=units, averaging_seconds=6)
+        elif name == "detect_anomalies":
+            payload = dict(
+                channels=["flow"] if analysis["low_flow"] else [],
+                missing=[],
+                units=units,
+                **analysis,
+            )
+        elif name == "compare_operating_thresholds":
+            payload = dict(
+                mean_residual=analysis["mean_residual"],
+                lower_limit=analysis["model"]["lower_limit"],
+                unit="L/min",
+            )
+        else:
+            payload = dict(
+                mean_flow=analysis["mean_flow"],
+                mean_expected=analysis["mean_expected"],
+                unit="L/min",
+            )
+        return Evidence(
+            id=f"{self.key}/{name}",
             source=role,
             tool=name,
             summary=name.replace("_", " ").capitalize(),

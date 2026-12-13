@@ -62,8 +62,9 @@ export function baselineOf(samples: Sample[], channel: Channel) {
  * reads this number, so its shape decides what an operator notices first.
  */
 export function stress(value: number, baseline: number, limit: number): number {
-  // TODO(human): map value into a stress score, where 0 = baseline and 1 = limit.
-  return 0;
+  if (baseline >= limit) return value >= limit ? value / limit : 0;
+  if (value <= baseline) return 0;
+  return (value - baseline) / (limit - baseline);
 }
 
 /** Linear interpolation between neighbouring samples for smooth playback. */
@@ -97,9 +98,7 @@ export function readingsAt(
         limit = thresholds[channel],
         baseline = baselines[channel];
       const s =
-        value == null || baseline == null
-          ? 0
-          : Math.max(0, stress(value, baseline, limit));
+        value == null ? 0 : stress(value, baseline ?? limit, limit);
       const state: ReadingState =
         value == null
           ? "no_signal"

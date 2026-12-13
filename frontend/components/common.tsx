@@ -132,7 +132,7 @@ export function Group({
   return (
     <section aria-labelledby={title ? id ?? heading : undefined} className={cn("min-w-0", className)}>
       {title && (
-        <div className="mb-2 flex items-baseline justify-between gap-3 px-1">
+        <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2 px-1">
           <h2 id={id ?? heading} className="text-[17px] font-semibold tracking-[-0.01em]">
             {title}
           </h2>
@@ -163,13 +163,13 @@ export function Segmented({
       aria-label={label}
       value={value}
       onValueChange={(v) => v && onChange(v)}
-      className={cn("w-fit flex-nowrap rounded-[9px] bg-secondary p-0.5", className)}
+      className={cn("w-fit flex-nowrap rounded-[9px] bg-secondary p-[3px]", className)}
     >
       {options.map((o) => (
         <ToggleGroupItem
           key={o.value}
           value={o.value}
-          className="h-7 shrink-0 rounded-[7px]! px-3 text-[13px] font-medium text-foreground/80 hover:bg-transparent hover:text-foreground data-[state=on]:bg-card data-[state=on]:text-foreground data-[state=on]:shadow-[0_1px_3px_rgb(0_0_0/0.12)]"
+          className="h-8 shrink-0 rounded-[7px]! px-3 text-[13px] font-medium text-foreground/80 hover:bg-transparent hover:text-foreground data-[state=on]:bg-card data-[state=on]:text-foreground data-[state=on]:shadow-[0_1px_3px_rgb(0_0_0/0.12)]"
         >
           {o.label}
         </ToggleGroupItem>
@@ -197,13 +197,13 @@ export function PageHeader({
   children?: React.ReactNode;
 }) {
   return (
-    <div className="mb-8 flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
+    <div className="mb-8 flex flex-wrap items-center justify-between gap-x-6 gap-y-4">
       <div className="min-w-0">
         <h1 className="text-[34px] leading-[1.1] font-bold tracking-[-0.025em]">
           {title}
         </h1>
         {detail && (
-          <p className="mt-1.5 text-[17px] text-muted-foreground">{detail}</p>
+          <p className="mt-2 text-[15px] leading-relaxed text-muted-foreground">{detail}</p>
         )}
       </div>
       {children}
